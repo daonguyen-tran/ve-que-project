@@ -21,8 +21,6 @@ export interface StopInput {
   color?: StopColor;
   arrivalDate: LocalDate;
   departureDate: LocalDate;
-  /** Nom écrit en vietnamien (« Hội An »), à montrer sur place. */
-  vietnameseName: string;
   notes: string;
   /**
    * Position GPS (M4). `undefined` : on garde celle déjà enregistrée ; `null` : on l'efface.
@@ -64,7 +62,8 @@ export class StopService {
           departureDate: input.departureDate,
           place: {
             address: '',
-            vietnamese: input.vietnameseName.trim(),
+            // Le nom de l'étape est déjà en vietnamien (ADR 0011) : pas de second nom.
+            vietnamese: '',
             location: input.location ?? null,
           },
           notes: input.notes.trim(),
@@ -89,7 +88,8 @@ export class StopService {
           departureDate: input.departureDate,
           place: {
             ...stop.place,
-            vietnamese: input.vietnameseName.trim(),
+            // Le nom de l'étape est déjà en vietnamien (ADR 0011) : pas de second nom.
+            vietnamese: '',
             location: input.location === undefined ? stop.place.location : input.location,
           },
           notes: input.notes.trim(),

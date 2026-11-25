@@ -13,7 +13,6 @@ import { useNavigate, useParams } from 'react-router';
 import {
   formatMoney,
   sortStops,
-  stopColorOf,
   stopNights,
   stopTransitions,
   type Accommodation,
@@ -23,7 +22,6 @@ import { useRepositories } from '@/app/providers/repositories-context';
 import { StopProgram } from '@/features/planning/components/StopProgram';
 import { useTrip } from '@/features/trips/hooks/use-trips';
 import { t } from '@/shared/i18n';
-import { cn } from '@/shared/lib/cn';
 import { formatDateRange } from '@/shared/lib/format-date';
 import { Amount } from '@/shared/ui/Amount';
 import { Button, ButtonLink } from '@/shared/ui/Button';
@@ -40,15 +38,16 @@ import { TransferSheet, type TransferSheetTarget } from '../components/TransferS
 import { TransferSlot } from '../components/TransferSlot';
 import { useAccommodations, useTransfers } from '../hooks/use-itinerary';
 import { useStops } from '../hooks/use-stops';
-import { STOP_COLOR_STYLE, STOP_KIND_STYLE } from '../stop-style';
+import { STOP_KIND_STYLE } from '../stop-style';
 
 /**
- * Fiche d'une étape : nom à montrer sur place, hébergements, trajets d'arrivée et de départ,
- * puis le programme de ses journées (où l'on ajoute les activités), et les notes.
+ * Fiche d'une étape : son nom en vietnamien en titre (celui qu'on montre sur place, ADR 0011),
+ * hébergements, trajets d'arrivée et de départ, puis le programme de ses journées (où l'on
+ * ajoute les activités), et les notes.
  *
  * Mise en page : chaque rubrique suit la même grammaire (`Section` > `Card` > `AddRow`, voir
- * `shared/ui/SectionCard`), et la couleur de l'étape sert de repère (nom à montrer sur place,
- * pavés de date du programme).
+ * `shared/ui/SectionCard`), et la couleur de l'étape sert de repère (pavés de date du
+ * programme).
  */
 export function StopDetailPage() {
   const { stopId } = useParams();
@@ -93,8 +92,6 @@ export function StopDetailPage() {
   const arrival = transitions.find((tr) => tr.to.id === stop.id);
   const departure = transitions.find((tr) => tr.from.id === stop.id);
 
-  const color = STOP_COLOR_STYLE[stopColorOf(stop)];
-
   return (
     <>
       <PageHeader
@@ -125,25 +122,6 @@ export function StopDetailPage() {
        */}
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10">
         <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1">
-          {stop.place.vietnamese && (
-            // Le nom à montrer au chauffeur, sur la teinte de l'étape : le repère de la fiche.
-            <div
-              className={cn(
-                'flex flex-col gap-1 rounded-[var(--radius-card)] px-4 py-3.5',
-                color.tint,
-                color.ink,
-              )}
-            >
-              <span className="text-[13px] font-medium">{t.stopDetail.showLocal}</span>
-              <span
-                lang="vi"
-                className="text-2xl font-bold tracking-[-0.01em] [overflow-wrap:anywhere]"
-              >
-                {stop.place.vietnamese}
-              </span>
-            </div>
-          )}
-
           <Section id="stop-accommodations" icon={BedDouble} title={t.accommodations.title}>
             <Card>
               {own.length === 0 && (

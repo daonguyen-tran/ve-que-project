@@ -173,7 +173,7 @@ function stopPlace(stop: Stop, number: number): MapPlace {
     stopColor: stopColorOf(stop),
     keywords: stop.place.vietnamese,
     detailTo: `/planning/etapes/${stop.id}`,
-    mapsUrl: googleMapsUrl(stop.place, stop.place.vietnamese || stop.name),
+    mapsUrl: googleMapsUrl(stop.place, stop.name),
   };
 }
 

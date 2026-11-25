@@ -30,7 +30,6 @@ describe('IdeasPage', () => {
     await new StopService(repositories).createStop(trip, {
       name: 'Hội An',
       kind: 'city',
-      vietnameseName: '',
       notes: '',
       arrivalDate: d('2027-07-04'),
       departureDate: d('2027-07-08'),

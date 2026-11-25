@@ -17,7 +17,6 @@ describe('StopService', () => {
     kind: 'city',
     arrivalDate: d(arrival),
     departureDate: d(departure),
-    vietnameseName: '',
     notes: '',
   });
 
@@ -37,14 +36,11 @@ describe('StopService', () => {
     await db.delete();
   });
 
-  it('enregistre une étape avec son nom vietnamien', async () => {
-    const stop = await service.createStop(trip, {
-      ...input(' Hoi An ', '2027-07-04', '2027-07-08'),
-      vietnameseName: 'Hội An',
-    });
+  it('enregistre une étape sous son nom, sans second nom vietnamien', async () => {
+    const stop = await service.createStop(trip, input(' Hội An ', '2027-07-04', '2027-07-08'));
     expect(stop).toMatchObject({
-      name: 'Hoi An',
-      place: { vietnamese: 'Hội An' },
+      name: 'Hội An',
+      place: { vietnamese: '' },
       tripId: trip.id,
     });
   });

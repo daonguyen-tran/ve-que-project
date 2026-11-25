@@ -112,12 +112,9 @@ function StopRow({
       {/* Date d'arrivée sur un pavé à la couleur de l'étape : le même repère que la frise. */}
       <DateBlock date={stop.arrivalDate} className={cn(color.tint, color.ink)} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="line-clamp-2 text-base leading-snug font-semibold">{stop.name}</span>
-        {stop.place.vietnamese && (
-          <span lang="vi" className="text-muted truncate text-sm">
-            {stop.place.vietnamese}
-          </span>
-        )}
+        <span lang="vi" className="line-clamp-2 text-base leading-snug font-semibold">
+          {stop.name}
+        </span>
         <span className="text-muted tabular flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
           <span className="bg-ground text-ink-soft flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
             <KindIcon className="size-3.5" strokeWidth={2} aria-hidden="true" />

@@ -43,7 +43,7 @@ describe('ItineraryOverview', () => {
   it('relie les étapes comme une feuille de route, la frise montrant les nuits libres', async () => {
     const { repositories, trip } = await setup();
     const stops = new StopService(repositories);
-    const base = { kind: 'city' as const, vietnameseName: '', notes: '' };
+    const base = { kind: 'city' as const, notes: '' };
     await stops.createStop(trip, {
       ...base,
       name: 'Saigon',
@@ -74,7 +74,6 @@ describe('ItineraryOverview', () => {
       kind: 'city',
       arrivalDate: d('2027-07-01'),
       departureDate: d('2027-07-04'),
-      vietnameseName: '',
       notes: '',
     });
 
@@ -112,7 +111,7 @@ describe('ItineraryOverview', () => {
 });
 
 describe('nom de l’étape', () => {
-  it('choisir une suggestion remplit le nom vietnamien, le type et la position', async () => {
+  it('choisir une suggestion donne le nom vietnamien, le type et la position', async () => {
     const { repositories, trip } = await setup();
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter une étape' }));
     const dialog = screen.getByRole('dialog');
@@ -121,16 +120,15 @@ describe('nom de l’étape', () => {
     fireEvent.change(name, { target: { value: 'phu q' } });
     fireEvent.mouseDown(await within(dialog).findByRole('option', { name: /Phu Quoc/ }));
 
-    expect((within(dialog).getByLabelText(/Nom en vietnamien/) as HTMLInputElement).value).toBe(
-      'Phú Quốc',
-    );
+    // Le nom retenu est le nom vietnamien, avec ses accents.
+    expect((name as HTMLInputElement).value).toBe('Phú Quốc');
     expect((within(dialog).getByLabelText('Île') as HTMLInputElement).checked).toBe(true);
-    expect(within(dialog).getByRole('status').textContent).toContain('Phu Quoc choisi');
+    expect(within(dialog).getByRole('status').textContent).toContain('Phú Quốc choisi');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(async () => {
       const [stop] = await repositories.stops.listByTrip(trip.id);
-      expect(stop).toMatchObject({ name: 'Phu Quoc', kind: 'island' });
+      expect(stop).toMatchObject({ name: 'Phú Quốc', kind: 'island', place: { vietnamese: '' } });
       expect(stop!.place.location?.lat).toBeCloseTo(10.29, 1);
     });
     // Un lieu de la liste intégrée n'est pas recopié dans « mes lieux ».
@@ -160,7 +158,7 @@ describe('trajets', () => {
   it('ajoute un bus de nuit avec un prix saisi « à la vietnamienne »', async () => {
     const { repositories, trip } = await setup();
     const stops = new StopService(repositories);
-    const base = { kind: 'city' as const, vietnameseName: '', notes: '' };
+    const base = { kind: 'city' as const, notes: '' };
     await stops.createStop(trip, {
       ...base,
       name: 'Hoi An',

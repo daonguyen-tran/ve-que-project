@@ -32,7 +32,6 @@ export function makeStopFormSchema(
       color: stopColorSchema,
       arrivalDate: z.iso.date(t.validation.dateRequired),
       departureDate: z.iso.date(t.validation.dateRequired),
-      vietnameseName: z.string().trim().max(80, t.validation.maxLength(80)),
       location: locationFieldSchema,
       notes: z.string().trim().max(500, t.validation.maxLength(500)),
       /** « Retenir ce lieu » : ajouter le nom saisi à « mes lieux » (voir `LocalityService`). */

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { expenseSchema, walletMovementSchema, walletSchema } from '../expenses/expense';
 import { ideaSchema } from '../itinerary/idea';
 import { dropLegacySlots } from '../itinerary/slot-migration';
+import { adoptVietnameseStopNames } from '../itinerary/stop-name-migration';
 import {
   accommodationSchema,
   plannedItemSchema,
@@ -27,7 +28,7 @@ export const BACKUP_FORMAT = 've-que-backup';
  * Version du format. À **incrémenter** dès qu'un changement des entités rend les anciens
  * fichiers incompatibles, en ajoutant la migration correspondante dans `MIGRATIONS`.
  */
-export const CURRENT_BACKUP_VERSION = 2;
+export const CURRENT_BACKUP_VERSION = 3;
 
 /** Tables sauvegardées, dans l'ordre où l'on peut les écrire (les parents avant les enfants). */
 export const BACKUP_TABLES = [
@@ -116,7 +117,8 @@ export function filterBackupByTrips(data: BackupData, tripIds: readonly string[]
  * version N + 1. `readBackup` les enchaîne jusqu'à la version courante.
  *
  * - 1 → 2 : les éléments du programme perdent leur créneau (`slot`) ; leur rang devient un
- *   rang dans la journée, qui garde l'ancien ordre (voir `dropLegacySlots`, ADR 0007).
+ *   rang dans la journée, qui garde l'ancien ordre (voir `dropLegacySlots`, ADR 0010).
+ * - 2 → 3 : le nom vietnamien d'une étape devient son nom (`adoptVietnameseStopNames`, ADR 0011).
  */
 type RawBackup = { format?: unknown; schemaVersion?: unknown; [key: string]: unknown };
 const MIGRATIONS: Record<number, (raw: RawBackup) => RawBackup> = {
@@ -126,6 +128,11 @@ const MIGRATIONS: Record<number, (raw: RawBackup) => RawBackup> = {
       ? (data.plannedItems as Array<Record<string, unknown>>)
       : [];
     return { ...raw, schemaVersion: 2, data: { ...data, plannedItems: dropLegacySlots(items) } };
+  },
+  2: (raw) => {
+    const data = (raw.data ?? {}) as Record<string, unknown>;
+    const stops = Array.isArray(data.stops) ? (data.stops as Array<Record<string, unknown>>) : [];
+    return { ...raw, schemaVersion: 3, data: { ...data, stops: adoptVietnameseStopNames(stops) } };
   },
 };
 

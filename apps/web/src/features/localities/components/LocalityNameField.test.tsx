@@ -2,7 +2,12 @@ import 'fake-indexeddb/auto';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEntity, type Locality, type LocalitySuggestion } from '@ve-que/domain';
+import {
+  createEntity,
+  preferredLocalityName,
+  type Locality,
+  type LocalitySuggestion,
+} from '@ve-que/domain';
 import { RepositoriesProvider } from '@/app/providers/RepositoriesProvider';
 import { VeQueDatabase } from '@/infrastructure/db/database';
 import type { OnlineLocalitySearch } from '@/infrastructure/geocoding/photon-locality-search';
@@ -57,7 +62,8 @@ async function setup(saved: Locality[] = []) {
         value={value}
         onChange={setValue}
         onPick={(suggestion) => {
-          setValue(suggestion.name);
+          // Comme la fiche d'une étape : le nom retenu est le nom vietnamien.
+          setValue(preferredLocalityName(suggestion));
           onPick(suggestion);
         }}
         online={fakeOnline}
@@ -97,7 +103,7 @@ describe('LocalityNameField', () => {
         vietnameseName: 'Thành phố Hồ Chí Minh',
       }),
     );
-    expect((input as HTMLInputElement).value).toBe('Hô Chi Minh-Ville');
+    expect((input as HTMLInputElement).value).toBe('Thành phố Hồ Chí Minh');
     expect(input.getAttribute('aria-expanded')).toBe('false');
   });
 

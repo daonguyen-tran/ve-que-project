@@ -1,6 +1,6 @@
 import { Bookmark, CloudOff, Globe, Loader2, MapPin } from 'lucide-react';
 import { useId, useState, type KeyboardEvent } from 'react';
-import type { LocalitySuggestion } from '@ve-que/domain';
+import { preferredLocalityName, type LocalitySuggestion } from '@ve-que/domain';
 import { STOP_KIND_STYLE } from '@/features/itinerary/stop-style';
 import type { OnlineLocalitySearch } from '@/infrastructure/geocoding/photon-locality-search';
 import { t } from '@/shared/i18n';
@@ -96,6 +96,7 @@ export function LocalityNameField({
           id={id}
           type="text"
           role="combobox"
+          lang="vi"
           autoComplete="off"
           spellCheck={false}
           aria-autocomplete="list"
@@ -181,8 +182,11 @@ function SuggestionOption({
   onChoose: () => void;
 }) {
   const { icon: KindIcon, label: kindLabel } = STOP_KIND_STYLE[suggestion.kind];
+  // Le nom vietnamien en titre (c'est celui que prendra l'étape) ; le nom usuel en second,
+  // pour reconnaître le lieu (« Thành phố Hồ Chí Minh » · « Hô Chi Minh-Ville »).
+  const title = preferredLocalityName(suggestion);
   const secondary = [
-    suggestion.vietnameseName !== suggestion.name ? suggestion.vietnameseName : null,
+    title !== suggestion.name ? suggestion.name : null,
     suggestion.detail,
     kindLabel,
   ]
@@ -204,10 +208,10 @@ function SuggestionOption({
     >
       <KindIcon className="text-muted size-[18px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-[15px] font-medium">{suggestion.name}</span>
-        <span lang="vi" className="text-muted truncate text-[13px]">
-          {secondary}
+        <span lang="vi" className="truncate text-[15px] font-medium">
+          {title}
         </span>
+        <span className="text-muted truncate text-[13px]">{secondary}</span>
       </span>
     </li>
   );

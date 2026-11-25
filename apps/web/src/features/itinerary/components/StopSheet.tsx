@@ -12,6 +12,7 @@ import {
   type StopColor,
   type Trip,
   formatLocation,
+  preferredLocalityName,
   type LocalitySuggestion,
 } from '@ve-que/domain';
 import { t } from '@/shared/i18n';
@@ -45,7 +46,6 @@ function initialValues(target: StopSheetTarget): StopFormValues {
       color: stopColorOf(stop),
       arrivalDate: stop.arrivalDate,
       departureDate: stop.departureDate,
-      vietnameseName: stop.place.vietnamese,
       location: locationToField(stop.place.location),
       notes: stop.notes,
       remember: false,
@@ -57,7 +57,6 @@ function initialValues(target: StopSheetTarget): StopFormValues {
     color: target.color ?? 'indigo',
     arrivalDate: target.arrivalDate ?? '',
     departureDate: target.departureDate ?? '',
-    vietnameseName: '',
     location: '',
     notes: '',
     remember: false,
@@ -123,12 +122,14 @@ export function StopSheet({
   } | null>(null);
   const picked = pick && pick.target === target ? pick.suggestion : null;
 
-  /** Choisir une suggestion remplit le nom, le nom vietnamien, le type et la position. */
+  /**
+   * Choisir une suggestion remplit le nom (en vietnamien, avec ses accents : c'est lui qu'on
+   * montre sur place), le type et la position.
+   */
   const applySuggestion = (suggestion: LocalitySuggestion) => {
     if (!target) return;
     const options = { shouldDirty: true, shouldValidate: true };
-    name.field.onChange(suggestion.name);
-    setValue('vietnameseName', suggestion.vietnameseName, options);
+    name.field.onChange(preferredLocalityName(suggestion));
     setValue('kind', suggestion.kind, options);
     setValue('location', suggestion.location ? formatLocation(suggestion.location) : '', options);
     setValue('remember', false);
@@ -169,7 +170,7 @@ export function StopSheet({
       if (remember || picked?.source === 'online') {
         await localityService.remember({
           name: input.name,
-          vietnameseName: input.vietnameseName,
+          vietnameseName: picked?.vietnameseName ?? '',
           kind: input.kind,
           location: input.location,
         });
@@ -219,7 +220,7 @@ export function StopSheet({
                 className="text-muted m-0 flex items-center gap-1.5 px-1 text-[13px]"
               >
                 <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                {t.localities.picked(picked.name)}
+                {t.localities.picked(preferredLocalityName(picked))}
               </p>
             ) : (
               name.field.value.trim() && (
@@ -268,16 +269,6 @@ export function StopSheet({
             footer={
               hasOtherStops && <p className="text-muted m-0 text-[13px]">{t.stops.takenLegend}</p>
             }
-          />
-          <TextField
-            label={t.stops.vietnameseLabel}
-            labelAside={t.common.optional}
-            placeholder={t.stops.vietnamesePlaceholder}
-            hint={t.stops.vietnameseHint}
-            lang="vi"
-            autoComplete="off"
-            error={errors.vietnameseName?.message}
-            {...register('vietnameseName')}
           />
           <LocationField
             value={locationText}

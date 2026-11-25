@@ -33,7 +33,7 @@ function device() {
   };
 }
 
-const base = { kind: 'city' as const, vietnameseName: '', notes: '' };
+const base = { kind: 'city' as const, notes: '' };
 
 async function transfer(from: ReturnType<typeof device>, to: ReturnType<typeof device>) {
   const exported = await from.backup.exportBackup({ label: 'Tous les voyages' });

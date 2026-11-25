@@ -29,7 +29,6 @@ async function renderDay(date: string) {
   const stop = await new StopService(repositories).createStop(trip, {
     name: 'Village de Bà Nội',
     kind: 'village',
-    vietnameseName: '',
     notes: '',
     arrivalDate: d('2027-07-08'),
     departureDate: d('2027-07-12'),

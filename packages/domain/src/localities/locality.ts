@@ -32,7 +32,7 @@ export interface LocalitySuggestion {
   /** Identifiant stable dans la liste des suggestions (sert aussi aux attributs ARIA). */
   key: string;
   source: LocalitySource;
-  /** Nom usuel, celui qu'on donne à l'étape (« Hô Chi Minh-Ville »). */
+  /** Nom usuel, en français ou sans accents (« Hô Chi Minh-Ville »), pour la reconnaître. */
   name: string;
   /** Nom en vietnamien, avec diacritiques (« Thành phố Hồ Chí Minh »). */
   vietnameseName: string;
@@ -40,4 +40,15 @@ export interface LocalitySuggestion {
   location: GeoPoint | null;
   /** Précision affichée en second (province, région…), facultative. */
   detail?: string;
+}
+
+/**
+ * Nom donné à une étape choisie dans les suggestions : le nom vietnamien, avec ses accents
+ * (« Hội An »), s'il est connu, sinon le nom usuel. C'est celui qu'on montre sur place, à un
+ * chauffeur ou sur un panneau (ADR 0011).
+ */
+export function preferredLocalityName(
+  suggestion: Pick<LocalitySuggestion, 'name' | 'vietnameseName'>,
+): string {
+  return suggestion.vietnameseName.trim() || suggestion.name.trim();
 }

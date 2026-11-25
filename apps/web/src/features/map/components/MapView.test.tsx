@@ -32,7 +32,6 @@ describe('MapView hors ligne', () => {
     await new StopService(repositories).createStop(trip, {
       name: 'Hội An',
       kind: 'city',
-      vietnameseName: 'Hội An',
       notes: '',
       arrivalDate: d('2027-07-04'),
       departureDate: d('2027-07-08'),

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Projet** | Về Quê (`ve-que`) — application de préparation et d'accompagnement de voyage au Vietnam |
-| **Version du document** | 1.2 (programme des journées sans créneaux, ADR 0010) |
-| **Date** | 24/11/2026 |
+| **Version du document** | 1.3 (noms d'étapes en vietnamien, ADR 0011) |
+| **Date** | 25/11/2026 |
 | **Statut** | Phase 0 livrée ; M17 ajouté le 23/11/2026 |
 | **Porteur** | Utilisateur principal (étudiant en développement logiciel) |
 
@@ -125,7 +125,7 @@ Format : **ID** — description — *priorité*. Les critères d'acceptation (CA
 - **F-1.4** Dupliquer un voyage (structure sans dépenses) pour un futur séjour. — *C*
 
 ### M2 — Itinéraire
-- **F-2.1** Créer des **étapes** : nom, type (ville / village / île), dates d'arrivée et de départ, notes. — *M*
+- **F-2.1** Créer des **étapes** : nom, type (ville / village / île), dates d'arrivée et de départ, notes. Le nom est écrit **en vietnamien, avec ses accents** (« Hội An ») : c'est celui qu'on montre sur place ; une suggestion choisie le remplit ainsi (ADR 0011). — *M*
   - CA : deux étapes ne peuvent pas se chevaucher, sauf le jour de transition (départ = arrivée).
   - CA : un avertissement signale les jours du voyage non couverts par une étape.
 - **F-2.2** Ajouter un ou plusieurs **hébergements** à une étape : nom, adresse (latin + vietnamien), coordonnées GPS, prix, statut (envisagé / réservé), référence de réservation, lien. — *M*

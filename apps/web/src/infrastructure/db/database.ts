@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import {
+  adoptVietnameseStopNames,
   dropLegacySlots,
   type Accommodation,
   type Expense,
@@ -75,7 +76,7 @@ export class VeQueDatabase extends Dexie {
       localities: 'id, updatedAt',
     });
 
-    // v3 : le programme d'une journée n'a plus de créneaux (ADR 0007). Aucun index ne change ;
+    // v3 : le programme d'une journée n'a plus de créneaux (ADR 0010). Aucun index ne change ;
     // l'`upgrade` retire le champ `slot` et renumérote chaque journée en gardant l'ancien ordre
     // (matin, après-midi, soir), pour qu'un élément sans heure reste à sa place.
     this.version(3)
@@ -84,6 +85,15 @@ export class VeQueDatabase extends Dexie {
         const table = tx.table('plannedItems');
         const items = (await table.toArray()) as Array<Record<string, unknown>>;
         if (items.length > 0) await table.bulkPut(dropLegacySlots(items));
+      });
+
+    // v4 : le nom vietnamien d'une étape devient son nom (ADR 0011) ; aucun index ne change.
+    this.version(4)
+      .stores({})
+      .upgrade(async (tx) => {
+        const table = tx.table('stops');
+        const stops = (await table.toArray()) as Array<Record<string, unknown>>;
+        if (stops.length > 0) await table.bulkPut(adoptVietnameseStopNames(stops));
       });
   }
 }

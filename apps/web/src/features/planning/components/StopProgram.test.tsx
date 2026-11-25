@@ -28,7 +28,6 @@ async function setup(kind: 'city' | 'village' = 'city') {
   const stop = await new StopService(repositories).createStop(trip, {
     name: 'Hoi An',
     kind,
-    vietnameseName: '',
     notes: '',
     arrivalDate: d('2027-07-11'),
     departureDate: d('2027-07-14'),

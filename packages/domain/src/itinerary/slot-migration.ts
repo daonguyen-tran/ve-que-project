@@ -1,5 +1,5 @@
 /*
- * Migration « sans créneaux » (ADR 0007).
+ * Migration « sans créneaux » (ADR 0010).
  *
  * Jusqu'ici, un élément du programme portait un créneau (`slot` : matin, après-midi, soir) et
  * un rang (`position`) **dans ce créneau**. Désormais il n'y a plus de créneau : les éléments

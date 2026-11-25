@@ -242,7 +242,7 @@ Une case par nuit du voyage, colorée selon le type d'étape ; une marge plus la
 
 ### Ligne d'étape
 
-Bloc calendrier à gauche (jour abrégé, numéro en `date-block`, mois), nom sur deux lignes au plus, nom vietnamien en gris, puis étiquette de type et « 4 nuits · jusqu'au 14 juil. ». Les nuits sans étape apparaissent entre les lignes dans un cadre pointillé avec « Ajouter une étape ici ».
+Bloc calendrier à gauche (jour abrégé, numéro en `date-block`, mois), nom (en vietnamien, avec ses accents) sur deux lignes au plus, puis étiquette de type et « 4 nuits · jusqu'au 14 juil. ». Les nuits sans étape apparaissent entre les lignes dans un cadre pointillé avec « Ajouter une étape ici ».
 
 ### Emplacement de trajet
 
@@ -256,7 +256,7 @@ Une grammaire en trois niveaux, la même pour chaque rubrique (`shared/ui/Sectio
 - **Contenu** (`Card`) : surface blanche à filets internes. Jamais de carte dans une carte : ce qu'elle contient, ce sont des lignes.
 - **Action** (`AddRow`) : pied de carte pleine largeur, « + verbe » en laque semi-gras. Toute action d'ajout a cette forme ; le contenu reste en encre.
 
-La couleur de l'étape sert de repère sur sa fiche : le nom « À montrer sur place » sur la teinte de l'étape, et le pavé de date de chaque jour du programme. Sur PC, logistique et notes à gauche (340 px), programme à droite.
+Le titre de la fiche est le nom vietnamien de l'étape : c'est lui qu'on montre sur place, il n'y a pas de second nom. La couleur de l'étape sert de repère sur le pavé de date de chaque jour du programme. Sur PC, logistique et notes à gauche (340 px), programme à droite.
 
 ### Programme d'un jour
 

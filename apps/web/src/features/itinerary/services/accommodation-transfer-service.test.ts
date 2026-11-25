@@ -25,7 +25,7 @@ describe('hébergements et trajets', () => {
       ownerName: 'Dao',
     });
     const stops = new StopService(repositories);
-    const base = { kind: 'city' as const, vietnameseName: '', notes: '' };
+    const base = { kind: 'city' as const, notes: '' };
     hoiAn = await stops.createStop(trip, {
       ...base,
       name: 'Hoi An',

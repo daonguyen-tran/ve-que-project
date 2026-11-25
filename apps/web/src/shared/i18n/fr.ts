@@ -101,10 +101,7 @@ export const fr = {
     editTitle: 'Modifier l’étape',
     edit: (name: string) => `Modifier l’étape ${name}`,
     nameLabel: 'Nom',
-    namePlaceholder: 'Ex. : Hoi An',
-    vietnameseLabel: 'Nom en vietnamien',
-    vietnamesePlaceholder: 'Ex. : Hội An',
-    vietnameseHint: 'Avec les accents, pour le montrer à un chauffeur ou sur un panneau.',
+    namePlaceholder: 'Ex. : Hội An',
     kindLabel: 'Type',
     kinds: { city: 'Ville', village: 'Village', island: 'Île' },
     colorLabel: 'Couleur',
@@ -307,7 +304,6 @@ export const fr = {
       'Ce navigateur ne permet pas de protéger les données : pense à exporter régulièrement.',
   },
   stopDetail: {
-    showLocal: 'À montrer sur place',
     notes: 'Notes',
     notFound: 'Cette étape n’existe pas ou a été supprimée.',
     back: 'Retour au planning',
@@ -507,7 +503,7 @@ export const fr = {
     onlineError: 'La recherche en ligne ne répond pas. Tu peux garder le nom saisi.',
     remember: 'Retenir ce lieu pour mes prochains voyages',
     rememberHint: 'Il sera proposé dès les premières lettres, même hors ligne.',
-    picked: (name: string) => `${name} choisi : nom vietnamien, type et position remplis.`,
+    picked: (name: string) => `${name} choisi : nom en vietnamien, type et position remplis.`,
     count: (n: number) =>
       n === 0 ? 'Aucune suggestion' : n === 1 ? '1 suggestion' : `${n} suggestions`,
   },

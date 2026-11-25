@@ -115,9 +115,30 @@ describe('readBackup', () => {
     ]);
   });
 
+  it('migre un fichier au format 2 : le nom vietnamien d’une étape devient son nom', () => {
+    const data = sampleData();
+    const [saigon, tokyo] = data.stops;
+    const v2 = {
+      format: BACKUP_FORMAT,
+      schemaVersion: 2,
+      exportedAt: t1.toISOString(),
+      data: {
+        ...data,
+        stops: [{ ...saigon!, place: { ...saigon!.place, vietnamese: 'Sài Gòn' } }, tokyo!],
+      },
+    };
+    const result = readBackup(JSON.stringify(v2));
+    expect(result.ok).toBe(true);
+    const stops = result.ok ? result.value.data.stops : [];
+    expect(stops.map((stop) => [stop.name, stop.place.vietnamese])).toEqual([
+      ['Sài Gòn', ''],
+      ['Tokyo', ''],
+    ]);
+  });
+
   it('refuse des données invalides et dit où est le problème', () => {
     const data = sampleData();
-    const broken = { format: BACKUP_FORMAT, schemaVersion: 2, exportedAt: t1.toISOString(), data };
+    const broken = { format: BACKUP_FORMAT, schemaVersion: 3, exportedAt: t1.toISOString(), data };
     (broken.data.trips[0] as { endDate: string }).endDate = '2027-06-01';
     const result = readBackup(JSON.stringify(broken));
     expect(result.ok).toBe(false);
