@@ -1,28 +1,44 @@
 import { ArrowLeft } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { t } from '@/shared/i18n';
 import { cn } from '@/shared/lib/cn';
+import { useGoBack } from '@/shared/lib/use-go-back';
 
 /**
  * En-tête simple des écrans secondaires : titre sur le fond, sans bandeau.
- * `backTo` affiche une flèche de retour vers l'écran parent (une URL, pas « page précédente » :
- * le retour reste prévisible même si on arrive par un lien direct).
+ *
+ * `backFallback` affiche une flèche de retour. Elle ramène à l'**écran précédent**, comme le
+ * bouton retour d'Android : une fiche d'étape ouverte depuis une journée revient à cette
+ * journée, avec son défilement. Sans écran précédent dans l'appli (lien direct, appli
+ * rouverte), elle mène à `backFallback`, l'écran parent (voir `useGoBack`).
  */
 export function PageHeader({
   title,
   subtitle,
   action,
-  backTo,
+  backFallback,
   wide = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
-  backTo?: string;
+  /** Écran parent, quand il n'y a pas d'écran précédent dans l'appli. */
+  backFallback?: string;
   /** Pleine largeur utile (vues sur plusieurs colonnes, sur PC). */
   wide?: boolean;
 }) {
+  const goBack = useGoBack(backFallback ?? '/');
+  /*
+   * Un vrai lien vers l'écran parent (`href`), dont on intercepte le clic simple : ouvrir dans
+   * un nouvel onglet (Ctrl, Cmd, Maj, clic du milieu) mène toujours à l'écran parent.
+   */
+  const onBackClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0;
+    if (newTab) return;
+    event.preventDefault();
+    goBack();
+  };
   return (
     <header className="pt-safe">
       <div
@@ -32,9 +48,10 @@ export function PageHeader({
         )}
       >
         <div className="flex min-w-0 items-start gap-1">
-          {backTo && (
+          {backFallback && (
             <Link
-              to={backTo}
+              to={backFallback}
+              onClick={onBackClick}
               aria-label={t.common.back}
               className="text-ink hover:bg-surface -ml-3 flex size-11 shrink-0 items-center justify-center rounded-xl"
             >

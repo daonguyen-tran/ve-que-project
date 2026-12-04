@@ -17,6 +17,7 @@ export * from './trip/trip';
 export * from './trip/trip-rules';
 
 export * from './itinerary/itinerary';
+export * from './itinerary/accommodation-suggestion';
 export * from './itinerary/idea';
 export * from './itinerary/idea-rules';
 export * from './itinerary/days';

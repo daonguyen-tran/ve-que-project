@@ -1,20 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { mergeSuggestions, searchKey, type LocalitySuggestion } from '@ve-que/domain';
+import { useCallback, useMemo } from 'react';
+import { mergeSuggestions, type LocalitySuggestion } from '@ve-que/domain';
 import {
   photonLocalitySearch,
   type OnlineLocalitySearch,
 } from '@/infrastructure/geocoding/photon-locality-search';
-import { useOnlineStatus } from '@/shared/lib/use-online-status';
+import { useOnlineSearch, type OnlineState } from '@/shared/lib/use-online-search';
 import { suggestBuiltinLocalities } from '../sources/builtin-localities';
 import { suggestSavedLocalities } from '../sources/saved-localities';
 import { useSavedLocalities } from './use-localities';
 
-/** Lettres minimum avant d'interroger le service en ligne. */
-const ONLINE_MIN_LENGTH = 3;
-/** Attente après la dernière frappe avant d'interroger le service en ligne. */
-const ONLINE_DEBOUNCE_MS = 300;
-
-export type OnlineState = 'idle' | 'loading' | 'done' | 'offline' | 'error';
+export type { OnlineState };
 
 export interface LocalitySuggestions {
   saved: LocalitySuggestion[];
@@ -23,19 +18,11 @@ export interface LocalitySuggestions {
   onlineState: OnlineState;
 }
 
-interface OnlineResult {
-  query: string;
-  state: 'done' | 'error';
-  results: LocalitySuggestion[];
-}
-
 /**
  * Suggestions de localités pour le champ « Nom » d'une étape, depuis les trois sources :
  *
  * 1. « mes lieux » et la liste intégrée : immédiates et hors ligne (calculées à chaque frappe) ;
- * 2. le service en ligne : seulement avec du réseau, à partir de 3 lettres, 300 ms après la
- *    dernière frappe (anti-rebond, pour ménager le serveur public). La requête précédente est
- *    annulée (`AbortController`) quand on continue de taper.
+ * 2. le service en ligne, via `useOnlineSearch` (réseau, 3 lettres, anti-rebond, annulation).
  *
  * Une même ville proposée par plusieurs sources n'apparaît qu'une fois, dans la première
  * (`mergeSuggestions`) : mes lieux, puis la liste intégrée, puis le service en ligne.
@@ -50,48 +37,24 @@ export function useLocalitySuggestions(
   }: { enabled?: boolean; online?: OnlineLocalitySearch } = {},
 ): LocalitySuggestions {
   const saved = useSavedLocalities();
-  const isOnline = useOnlineStatus();
   const trimmed = query.trim();
-  const wantsOnline = enabled && searchKey(trimmed).length >= ONLINE_MIN_LENGTH;
-  const [remote, setRemote] = useState<OnlineResult | null>(null);
-
-  useEffect(() => {
-    if (!wantsOnline || !isOnline) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      online.search(trimmed, controller.signal).then(
-        (results) => setRemote({ query: trimmed, state: 'done', results }),
-        () => {
-          if (!controller.signal.aborted)
-            setRemote({ query: trimmed, state: 'error', results: [] });
-        },
-      );
-    }, ONLINE_DEBOUNCE_MS);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [trimmed, wantsOnline, isOnline, online]);
+  const search = useCallback(
+    (text: string, signal: AbortSignal) => online.search(text, signal),
+    [online],
+  );
+  const remote = useOnlineSearch(trimmed, search, { enabled });
 
   return useMemo(() => {
-    // L'état en ligne est déduit, pas stocké : la réponse n'est valable que pour la requête
-    // qui l'a produite. Tant qu'elle n'est pas arrivée pour la requête actuelle, on « cherche ».
-    const current = remote?.query === trimmed ? remote : null;
-    const onlineState: OnlineState = !wantsOnline
-      ? 'idle'
-      : !isOnline
-        ? 'offline'
-        : (current?.state ?? 'loading');
     const [savedGroup, builtinGroup, onlineGroup] = mergeSuggestions(
       suggestSavedLocalities(trimmed, saved ?? []),
       suggestBuiltinLocalities(trimmed),
-      onlineState === 'done' ? (current?.results ?? []) : [],
+      remote.results,
     );
     return {
       saved: savedGroup ?? [],
       builtin: builtinGroup ?? [],
       online: onlineGroup ?? [],
-      onlineState,
+      onlineState: remote.state,
     };
-  }, [trimmed, saved, remote, wantsOnline, isOnline]);
+  }, [trimmed, saved, remote.results, remote.state]);
 }

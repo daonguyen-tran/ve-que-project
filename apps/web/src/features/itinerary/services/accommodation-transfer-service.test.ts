@@ -44,17 +44,55 @@ describe('hébergements et trajets', () => {
     await db.delete();
   });
 
-  it('enregistre un hébergement avec son prix en đồng et sans lien vide', async () => {
+  it('enregistre un hébergement avec son prix en đồng et son adresse', async () => {
     const accommodation = await new AccommodationService(repositories).create(hoiAn, {
       name: 'Hội An Garden Homestay',
       status: 'booked',
       price: Money.of(2_400_000, 'VND'),
-      bookingRef: ' HB-48213 ',
-      url: '',
-      address: '',
-      vietnameseAddress: '',
+      address: ' 20 Nguyễn Phúc Tần, Hội An ',
     });
-    expect(accommodation).toMatchObject({ stopId: hoiAn.id, bookingRef: 'HB-48213', url: null });
+    expect(accommodation).toMatchObject({
+      stopId: hoiAn.id,
+      bookingRef: '',
+      url: null,
+      place: { address: '20 Nguyễn Phúc Tần, Hội An', vietnamese: '', location: null },
+    });
+  });
+
+  it('garde ce que l’écran ne montre plus, et convertit l’ancienne adresse vietnamienne', async () => {
+    const service = new AccommodationService(repositories);
+    // Hébergement saisi avant l'ADR 0013 : référence, lien, position et deux adresses.
+    const old = await service.create(hoiAn, {
+      name: 'The Corner',
+      status: 'considered',
+      price: null,
+      address: '20 Nguyen Phuc Tan',
+      bookingRef: 'HB-48213',
+      url: 'https://example.com/the-corner',
+      location: { lat: 15.877, lng: 108.326 },
+    });
+    await repositories.accommodations.save({
+      ...old,
+      place: { ...old.place, vietnamese: '20 Nguyễn Phúc Tần' },
+    });
+
+    // Le formulaire n'envoie plus que le nom, le statut, le prix et l'adresse (vietnamienne).
+    const updated = await service.update((await repositories.accommodations.getById(old.id))!, {
+      name: 'The Corner',
+      status: 'booked',
+      price: null,
+      address: '20 Nguyễn Phúc Tần',
+    });
+    expect(updated).toMatchObject({
+      status: 'booked',
+      bookingRef: 'HB-48213',
+      url: 'https://example.com/the-corner',
+      place: {
+        address: '20 Nguyễn Phúc Tần',
+        vietnamese: '',
+        location: { lat: 15.877, lng: 108.326 },
+      },
+    });
   });
 
   const transfer = (overrides: Partial<TransferInput> = {}): TransferInput => ({

@@ -10,18 +10,24 @@ import {
 } from '@ve-que/domain';
 import type { Repositories } from '@/infrastructure/repositories';
 
+/**
+ * Ce que l'on saisit pour un hébergement.
+ *
+ * Le formulaire ne montre plus que le nom, l'adresse, le statut et le prix (ADR 0013). Les
+ * autres champs restent dans le modèle, pour ne rien perdre des hébergements déjà saisis et
+ * pour les réintroduire plus tard : laissés de côté (`undefined`), ils gardent leur valeur
+ * enregistrée.
+ */
 export interface AccommodationInput {
   name: string;
   status: BookingStatus;
   /** Prix total du séjour, dans sa devise ; `null` si inconnu. */
   price: Money | null;
-  bookingRef: string;
-  url: string | null;
+  /** L'adresse, en vietnamien, telle qu'écrite sur place : il n'y en a plus qu'une. */
   address: string;
-  vietnameseAddress: string;
-  /**
-   * Position GPS (M4). `undefined` : on garde celle déjà enregistrée ; `null` : on l'efface.
-   */
+  bookingRef?: string;
+  url?: string | null;
+  /** Position GPS (M4). `undefined` : on garde celle déjà enregistrée ; `null` : on l'efface. */
   location?: GeoPoint | null;
 }
 
@@ -38,7 +44,7 @@ export class AccommodationService {
         {
           tripId: stop.tripId,
           stopId: stop.id,
-          ...this.fields(input),
+          ...this.fields(input, { bookingRef: '', url: null }),
           place: this.place(input, input.location ?? null),
         },
         this.clock(),
@@ -53,7 +59,7 @@ export class AccommodationService {
       updateEntity(
         accommodation,
         {
-          ...this.fields(input),
+          ...this.fields(input, accommodation),
           place: this.place(
             input,
             input.location === undefined ? accommodation.place.location : input.location,
@@ -70,18 +76,23 @@ export class AccommodationService {
     await this.repositories.accommodations.remove(accommodation.id);
   }
 
-  private fields(input: AccommodationInput) {
+  /** `current` : les valeurs gardées pour les champs que l'écran ne montre pas. */
+  private fields(input: AccommodationInput, current: Pick<Accommodation, 'bookingRef' | 'url'>) {
     return {
       name: input.name.trim(),
       status: input.status,
       price: input.price,
-      bookingRef: input.bookingRef.trim(),
-      url: input.url?.trim() || null,
+      bookingRef: input.bookingRef?.trim() ?? current.bookingRef,
+      url: input.url === undefined ? current.url : input.url?.trim() || null,
     };
   }
 
-  /** La position GPS existante est conservée : elle sera choisie sur la carte (lot 8). */
+  /**
+   * L'adresse saisie devient la seule adresse : `vietnamese` est vidé, ce qui achève de
+   * convertir un hébergement saisi avant l'ADR 0013 (le formulaire lui a proposé son adresse
+   * vietnamienne, voir `accommodationAddress`).
+   */
   private place(input: AccommodationInput, location: Accommodation['place']['location']) {
-    return { address: input.address.trim(), vietnamese: input.vietnameseAddress.trim(), location };
+    return { address: input.address.trim(), vietnamese: '', location };
   }
 }

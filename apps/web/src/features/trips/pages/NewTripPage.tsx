@@ -59,7 +59,8 @@ export function NewTripPage() {
         ownerName: values.ownerName,
         companionNames: values.companions.map((companion) => companion.name),
       });
-      await navigate('/planning');
+      // Le formulaire est remplacé par le planning : un retour ne rouvre pas un formulaire vide.
+      await navigate('/planning', { replace: true });
     } catch {
       setSaveError(true);
     }
@@ -67,7 +68,7 @@ export function NewTripPage() {
 
   return (
     <>
-      <PageHeader title={t.trips.newTrip} backTo="/voyages" />
+      <PageHeader title={t.trips.newTrip} backFallback="/voyages" />
       <form
         noValidate
         onSubmit={(event) => void onSubmit(event)}

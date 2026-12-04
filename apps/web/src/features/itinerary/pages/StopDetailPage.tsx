@@ -1,17 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import {
-  BedDouble,
-  ChevronRight,
-  ExternalLink,
-  MapPinOff,
-  NotebookPen,
-  Pencil,
-  Route,
-} from 'lucide-react';
+import { BedDouble, ChevronRight, MapPinOff, NotebookPen, Pencil, Route } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import {
-  formatMoney,
+  accommodationAddress,
+  sortAccommodations,
   sortStops,
   stopNights,
   stopTransitions,
@@ -22,7 +15,9 @@ import { useRepositories } from '@/app/providers/repositories-context';
 import { StopProgram } from '@/features/planning/components/StopProgram';
 import { useTrip } from '@/features/trips/hooks/use-trips';
 import { t } from '@/shared/i18n';
+import { cn } from '@/shared/lib/cn';
 import { formatDateRange } from '@/shared/lib/format-date';
+import { useGoBack } from '@/shared/lib/use-go-back';
 import { Amount } from '@/shared/ui/Amount';
 import { Button, ButtonLink } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -51,7 +46,8 @@ import { STOP_KIND_STYLE } from '../stop-style';
  */
 export function StopDetailPage() {
   const { stopId } = useParams();
-  const navigate = useNavigate();
+  // Après suppression de l'étape, on revient à l'écran d'où l'on venait (ADR 0014).
+  const goBack = useGoBack('/planning');
   const repositories = useRepositories();
   const stop = useLiveQuery(
     async () => (stopId ? ((await repositories.stops.getById(stopId)) ?? null) : null),
@@ -68,11 +64,11 @@ export function StopDetailPage() {
   );
   const [transferTarget, setTransferTarget] = useState<TransferSheetTarget | null>(null);
 
-  if (stop === undefined) return <PageHeader title="" backTo="/planning" />;
+  if (stop === undefined) return <PageHeader title="" backFallback="/planning" />;
   if (stop === null) {
     return (
       <>
-        <PageHeader title={t.stops.title} backTo="/planning" />
+        <PageHeader title={t.stops.title} backFallback="/planning" />
         <div className="mx-auto max-w-3xl px-4 py-4">
           <EmptyState
             icon={<MapPinOff className="size-5" strokeWidth={1.9} aria-hidden="true" />}
@@ -85,9 +81,10 @@ export function StopDetailPage() {
     );
   }
   if (!trip || !stops || !accommodations || !transfers)
-    return <PageHeader title={stop.name} backTo="/planning" />;
+    return <PageHeader title={stop.name} backFallback="/planning" />;
 
-  const own = accommodations.filter((a) => a.stopId === stop.id);
+  // Le réservé en tête, les annulés en dernier : l'ordre dit déjà ce qui compte.
+  const own = sortAccommodations(accommodations.filter((a) => a.stopId === stop.id));
   const transitions = stopTransitions(sortStops(stops), transfers);
   const arrival = transitions.find((tr) => tr.to.id === stop.id);
   const departure = transitions.find((tr) => tr.from.id === stop.id);
@@ -102,7 +99,7 @@ export function StopDetailPage() {
           formatDateRange(stop.arrivalDate, stop.departureDate),
           t.stops.nights(stopNights(stop)),
         ].join(' · ')}
-        backTo="/planning"
+        backFallback="/planning"
         action={
           <Button
             variant="quiet"
@@ -188,7 +185,7 @@ export function StopDetailPage() {
         stops={stops}
         target={stopTarget}
         onClose={() => setStopTarget(null)}
-        onDeleted={() => void navigate('/planning')}
+        onDeleted={goBack}
       />
       <AccommodationSheet
         stop={stop}
@@ -200,7 +197,14 @@ export function StopDetailPage() {
   );
 }
 
-/** Un hébergement, ligne de la carte « Hébergement » : toucher la ligne ouvre sa fiche. */
+/**
+ * Un hébergement, ligne de la carte « Hébergement ». Toucher la ligne ouvre sa fiche.
+ *
+ * Hiérarchie (ADR 0013) : le nom, puis l'adresse à montrer sur place juste en dessous ; en
+ * bas, le statut à gauche et le prix calé à droite, pour comparer les options d'un coup d'œil.
+ * Rien n'est coupé : l'adresse est justement ce qu'on montre au chauffeur, elle doit être
+ * lisible en entier. Un hébergement annulé ne garde que son nom et son statut, en retrait.
+ */
 function AccommodationRow({
   accommodation,
   onEdit,
@@ -208,57 +212,37 @@ function AccommodationRow({
   accommodation: Accommodation;
   onEdit: () => void;
 }) {
-  const address = [accommodation.place.address, accommodation.place.vietnamese].filter(Boolean);
+  const address = accommodationAddress(accommodation);
+  const cancelled = accommodation.status === 'cancelled';
+  const price = cancelled ? null : accommodation.price;
   return (
-    <div className="flex flex-col">
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={t.accommodations.edit(accommodation.name)}
-        className="hover:bg-ground active:bg-ground flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors duration-150"
-      >
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-base font-semibold [overflow-wrap:anywhere]">
-              {accommodation.name}
-            </span>
-            <BookingBadge status={accommodation.status} />
-          </span>
-          {accommodation.price && (
-            <span
-              className="flex items-baseline gap-2"
-              aria-label={formatMoney(accommodation.price)}
-            >
-              <Amount money={accommodation.price} size="md" />
-            </span>
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={t.accommodations.edit(accommodation.name)}
+      className="hover:bg-ground active:bg-ground flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors duration-150"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span
+          className={cn(
+            'text-base leading-snug font-semibold [overflow-wrap:anywhere]',
+            cancelled && 'text-muted',
           )}
-          {(address.length > 0 || accommodation.bookingRef) && (
-            <span className="text-muted flex flex-col gap-0.5 text-[13px]">
-              {address.map((line, index) => (
-                <span key={line} lang={index === 1 ? 'vi' : undefined}>
-                  {line}
-                </span>
-              ))}
-              {accommodation.bookingRef && (
-                <span className="tabular">{t.booking.refShort(accommodation.bookingRef)}</span>
-              )}
-            </span>
-          )}
-        </span>
-        <ChevronRight className="text-muted mt-0.5 size-5 shrink-0" aria-hidden="true" />
-      </button>
-      {accommodation.url && (
-        <a
-          href={accommodation.url}
-          target="_blank"
-          rel="noreferrer"
-          className="text-laque hover:bg-laque-tint flex min-h-11 items-center gap-2 self-start rounded-xl px-4 pb-1 text-sm font-medium no-underline transition-colors"
         >
-          <ExternalLink className="size-4" strokeWidth={1.9} aria-hidden="true" />
-          {t.accommodations.openLink}
-        </a>
-      )}
-    </div>
+          {accommodation.name}
+        </span>
+        {address && !cancelled && (
+          <span lang="vi" className="text-ink-soft text-sm leading-snug [overflow-wrap:anywhere]">
+            {address}
+          </span>
+        )}
+        <span className="mt-1.5 flex min-h-6 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <BookingBadge status={accommodation.status} />
+          {price && <Amount money={price} size="md" />}
+        </span>
+      </span>
+      <ChevronRight className="text-muted mt-0.5 size-5 shrink-0" aria-hidden="true" />
+    </button>
   );
 }
 

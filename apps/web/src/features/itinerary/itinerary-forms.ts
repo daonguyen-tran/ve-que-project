@@ -9,7 +9,6 @@ import {
 } from '@ve-que/domain';
 import { t } from '@/shared/i18n';
 import { formatDateRange } from '@/shared/lib/format-date';
-import { locationFieldSchema } from '@/features/map/location-field';
 import { optionalMoneyFieldSchema } from '@/shared/lib/money-field';
 
 /*
@@ -17,23 +16,15 @@ import { optionalMoneyFieldSchema } from '@/shared/lib/money-field';
  * les règles viennent du domaine, le schéma ne fait que les traduire en messages.
  */
 
-/** Champ facultatif : vide, ou une adresse web complète. */
-const optionalUrl = z
-  .string()
-  .trim()
-  .refine((value) => value === '' || z.url({ protocol: /^https?$/ }).safeParse(value).success, {
-    message: t.accommodations.urlInvalid,
-  });
-
+/**
+ * Formulaire d'un hébergement, réduit à l'essentiel (ADR 0013) : nom, adresse (en vietnamien,
+ * telle qu'écrite sur place), statut et prix. Position, référence et lien ne sont plus saisis.
+ */
 export const accommodationFormSchema = z.object({
   name: z.string().trim().min(1, t.validation.required).max(80, t.validation.maxLength(80)),
+  address: z.string().trim().max(200, t.validation.maxLength(200)),
   status: bookingStatusSchema,
   price: optionalMoneyFieldSchema,
-  bookingRef: z.string().trim().max(80, t.validation.maxLength(80)),
-  url: optionalUrl,
-  address: z.string().trim().max(200, t.validation.maxLength(200)),
-  vietnameseAddress: z.string().trim().max(200, t.validation.maxLength(200)),
-  location: locationFieldSchema,
 });
 export type AccommodationFormValues = z.infer<typeof accommodationFormSchema>;
 

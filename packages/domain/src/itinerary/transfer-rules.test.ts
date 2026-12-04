@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { toLocalDate as d } from '../shared/local-date';
 import {
+  accommodationAddress,
   isOvernight,
   primaryAccommodation,
+  sortAccommodations,
   stopTransitions,
   validateTransfer,
 } from './transfer-rules';
@@ -29,6 +31,48 @@ describe('primaryAccommodation', () => {
     ];
     expect(primaryAccommodation(list)?.id).toBe('c');
     expect(primaryAccommodation([acc('a', 'cancelled', '1')])).toBeUndefined();
+  });
+});
+
+describe('sortAccommodations', () => {
+  const acc = (id: string, status: 'considered' | 'booked' | 'cancelled', createdAt: string) => ({
+    id,
+    status,
+    createdAt,
+  });
+
+  it('met le réservé en tête et les annulés en dernier, puis par ordre de création', () => {
+    const list = [
+      acc('annulé', 'cancelled', '1'),
+      acc('option 2', 'considered', '3'),
+      acc('réservé', 'booked', '4'),
+      acc('option 1', 'considered', '2'),
+    ];
+    expect(sortAccommodations(list).map((a) => a.id)).toEqual([
+      'réservé',
+      'option 1',
+      'option 2',
+      'annulé',
+    ]);
+    // La liste reçue n'est pas modifiée.
+    expect(list[0]?.id).toBe('annulé');
+  });
+});
+
+describe('accommodationAddress', () => {
+  const place = (address: string, vietnamese: string) => ({
+    place: { address, vietnamese, location: null },
+  });
+
+  it('préfère l’adresse vietnamienne des anciens hébergements', () => {
+    expect(accommodationAddress(place('20 Nguyen Phuc Tan', '20 Nguyễn Phúc Tần'))).toBe(
+      '20 Nguyễn Phúc Tần',
+    );
+  });
+
+  it('sinon l’adresse unique', () => {
+    expect(accommodationAddress(place(' 20 Nguyễn Phúc Tần ', ''))).toBe('20 Nguyễn Phúc Tần');
+    expect(accommodationAddress(place('', ''))).toBe('');
   });
 });
 

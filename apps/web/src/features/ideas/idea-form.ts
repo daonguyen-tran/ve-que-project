@@ -26,7 +26,7 @@ const optionalUrl = z
   .string()
   .trim()
   .refine((value) => value === '' || z.url({ protocol: /^https?$/ }).safeParse(value).success, {
-    message: t.accommodations.urlInvalid,
+    message: t.validation.urlInvalid,
   });
 
 export const ideaFormSchema = z

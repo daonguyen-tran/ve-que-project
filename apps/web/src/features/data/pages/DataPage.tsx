@@ -19,7 +19,7 @@ export function DataPage() {
 
   return (
     <>
-      <PageHeader title={t.data.title} backTo="/plus" />
+      <PageHeader title={t.data.title} backFallback="/plus" />
       <div className="mx-auto flex max-w-3xl flex-col gap-7 px-4 py-4">
         {showReminder && (
           <p className="bg-laque-tint text-laque-deep m-0 rounded-[var(--radius-card)] px-4 py-3 text-[15px] leading-relaxed">

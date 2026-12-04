@@ -17,7 +17,7 @@ export function TripsPage() {
     <>
       <PageHeader
         title={t.trips.listTitle}
-        backTo="/plus"
+        backFallback="/plus"
         action={
           trips.length > 0 && (
             <ButtonLink to="/voyages/nouveau" variant="quiet" aria-label={t.trips.newTrip}>

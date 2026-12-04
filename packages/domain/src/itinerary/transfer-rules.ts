@@ -17,6 +17,38 @@ export function primaryAccommodation<T extends Pick<Accommodation, 'status' | 'c
   return byAge.find((a) => a.status === 'booked') ?? byAge.find((a) => a.status === 'considered');
 }
 
+/** Rang d'affichage d'un statut : ce qui est réservé d'abord, ce qui est annulé en dernier. */
+const STATUS_RANK: Record<Accommodation['status'], number> = {
+  booked: 0,
+  considered: 1,
+  cancelled: 2,
+};
+
+/**
+ * Hébergements d'une étape dans l'ordre où on les lit : le **réservé** en tête (c'est celui
+ * qui compte sur place), puis les options **envisagées**, puis les **annulés**. À statut égal,
+ * l'ordre de création. Ne modifie pas la liste reçue.
+ */
+export function sortAccommodations<T extends Pick<Accommodation, 'status' | 'createdAt'>>(
+  accommodations: readonly T[],
+): T[] {
+  return [...accommodations].sort(
+    (a, b) =>
+      STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.createdAt.localeCompare(b.createdAt),
+  );
+}
+
+/**
+ * Adresse d'un hébergement : une seule, en vietnamien, telle qu'écrite sur place (ADR 0013).
+ *
+ * Les hébergements saisis avant l'ADR 0013 pouvaient avoir deux adresses (`address` en
+ * lettres latines, `vietnamese` avec les accents). L'adresse vietnamienne l'emporte alors ;
+ * elle prend la place de `address` au premier enregistrement (`AccommodationService`).
+ */
+export function accommodationAddress(accommodation: Pick<Accommodation, 'place'>): string {
+  return accommodation.place.vietnamese.trim() || accommodation.place.address.trim();
+}
+
 /** Passage d'une étape à la suivante, avec le trajet prévu s'il existe. */
 export interface StopTransition<S, T> {
   from: S;

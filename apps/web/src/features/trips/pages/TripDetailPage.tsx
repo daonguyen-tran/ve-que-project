@@ -5,6 +5,7 @@ import { tripLength } from '@ve-que/domain';
 import { useActiveTrip } from '@/app/providers/active-trip-context';
 import { t } from '@/shared/i18n';
 import { formatDateRange } from '@/shared/lib/format-date';
+import { useGoBack } from '@/shared/lib/use-go-back';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -22,15 +23,18 @@ export function TripDetailPage() {
   const { activeTrip } = useActiveTrip();
   const tripService = useTripService();
   const navigate = useNavigate();
+  // Après suppression du voyage, on revient à l'écran d'où l'on venait (ADR 0014).
+  const goBack = useGoBack('/voyages');
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  if (trip === undefined || members === undefined) return <PageHeader title="" backTo="/voyages" />;
+  if (trip === undefined || members === undefined)
+    return <PageHeader title="" backFallback="/voyages" />;
 
   if (trip === null) {
     return (
       <>
-        <PageHeader title={t.trips.listTitle} backTo="/voyages" />
+        <PageHeader title={t.trips.listTitle} backFallback="/voyages" />
         <div className="mx-auto max-w-3xl px-4 py-4">
           <EmptyState
             icon={<Trash2 className="size-5" strokeWidth={1.9} aria-hidden="true" />}
@@ -54,7 +58,7 @@ export function TripDetailPage() {
       <PageHeader
         title={trip.name}
         subtitle={tripStatusLabel(trip, new Date())}
-        backTo="/voyages"
+        backFallback="/voyages"
         action={
           <Button variant="quiet" onClick={() => setEditing(true)} aria-label={t.trips.editTitle}>
             <Pencil className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />
@@ -129,7 +133,7 @@ export function TripDetailPage() {
         confirmLabel={t.trips.delete}
         onConfirm={async () => {
           await tripService.deleteTrip(trip.id);
-          await navigate('/voyages');
+          goBack();
         }}
       />
     </>

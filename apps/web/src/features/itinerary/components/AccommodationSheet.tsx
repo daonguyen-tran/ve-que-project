@@ -1,10 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { formatLocation, type Accommodation, type Stop } from '@ve-que/domain';
-import { LocationField } from '@/features/map/components/LocationField';
-import { locationFromField, locationToField } from '@/features/map/location-field';
+import { useController, useForm, useWatch } from 'react-hook-form';
+import {
+  accommodationAddress,
+  type Accommodation,
+  type AccommodationSuggestion,
+  type Stop,
+} from '@ve-que/domain';
+import type { OnlineAccommodationSearch } from '@/infrastructure/geocoding/photon-accommodation-search';
 import { t } from '@/shared/i18n';
 import { moneyFromField, moneyToField } from '@/shared/lib/money-field';
 import { Button } from '@/shared/ui/Button';
@@ -16,6 +20,7 @@ import { Sheet } from '@/shared/ui/Sheet';
 import { useAccommodationService } from '../hooks/use-itinerary';
 import { accommodationFormSchema, type AccommodationFormValues } from '../itinerary-forms';
 import { BOOKING_STATUS_OPTIONS } from '../transfer-style';
+import { AccommodationNameField } from './AccommodationNameField';
 
 export type AccommodationSheetTarget =
   { mode: 'create' } | { mode: 'edit'; accommodation: Accommodation };
@@ -24,31 +29,42 @@ function initialValues(target: AccommodationSheetTarget | null): AccommodationFo
   const accommodation = target?.mode === 'edit' ? target.accommodation : undefined;
   return {
     name: accommodation?.name ?? '',
+    address: accommodation ? accommodationAddress(accommodation) : '',
     status: accommodation?.status ?? 'considered',
     // Les hébergements se paient en général sur place, en đồng : c'est la devise par défaut.
     price: moneyToField(accommodation?.price ?? null, 'VND'),
-    bookingRef: accommodation?.bookingRef ?? '',
-    url: accommodation?.url ?? '',
-    address: accommodation?.place.address ?? '',
-    vietnameseAddress: accommodation?.place.vietnamese ?? '',
-    location: locationToField(accommodation?.place.location),
   };
 }
 
-/** Ajout et modification d'un hébergement d'une étape (F-2.2). */
+/**
+ * Ajout et modification d'un hébergement d'une étape (F-2.2), réduit à l'essentiel
+ * (ADR 0013) : ce qui l'identifie (nom, adresse), puis ce qu'on décide (statut, prix).
+ *
+ * Le nom propose les hébergements trouvés en ligne près de l'étape (ADR 0012) ; en choisir un
+ * remplit le nom et l'adresse, juste en dessous : on voit tout de suite ce qui a été rempli.
+ */
 export function AccommodationSheet({
   stop,
   target,
   onClose,
+  online,
 }: {
   stop: Stop;
   target: AccommodationSheetTarget | null;
   onClose: () => void;
+  /** Recherche d'hébergements en ligne (remplaçable dans les tests). */
+  online?: OnlineAccommodationSearch;
 }) {
   const service = useAccommodationService();
   const formId = useId();
   const [saveError, setSaveError] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Annonce pour les lecteurs d'écran quand une suggestion remplit le formulaire, mémorisée
+  // avec le panneau ouvert à ce moment-là : en rouvrir un autre l'oublie, sans effet à synchroniser.
+  const [picked, setPicked] = useState<{ target: AccommodationSheetTarget; text: string } | null>(
+    null,
+  );
+  const announcement = picked && picked.target === target ? picked.text : '';
   const editing = target?.mode === 'edit' ? target.accommodation : undefined;
 
   const {
@@ -62,10 +78,29 @@ export function AccommodationSheet({
     resolver: zodResolver(accommodationFormSchema),
     defaultValues: initialValues(null),
   });
+  const name = useController({ control, name: 'name' });
+  // `useWatch` s'abonne au seul champ prix pour l'aperçu du montant en direct.
+  const price = useWatch({ control, name: 'price' });
 
   useEffect(() => {
     if (target) reset(initialValues(target));
   }, [target, reset]);
+
+  /**
+   * Choisir une suggestion remplit le nom et, si elle en a une, l'adresse. Une adresse déjà
+   * saisie n'est remplacée que par une autre adresse.
+   */
+  const applySuggestion = (suggestion: AccommodationSuggestion) => {
+    if (!target) return;
+    name.field.onChange(suggestion.name);
+    if (suggestion.address) {
+      setValue('address', suggestion.address, { shouldDirty: true, shouldValidate: true });
+    }
+    setPicked({
+      target,
+      text: t.accommodations.suggestions.picked(suggestion.name, Boolean(suggestion.address)),
+    });
+  };
 
   const close = () => {
     setSaveError(false);
@@ -74,15 +109,12 @@ export function AccommodationSheet({
 
   const onSubmit = handleSubmit(async (values) => {
     setSaveError(false);
+    // Référence, lien et position ne sont pas envoyés : le service garde leur valeur.
     const input = {
       name: values.name,
+      address: values.address,
       status: values.status,
       price: moneyFromField(values.price),
-      bookingRef: values.bookingRef,
-      url: values.url || null,
-      address: values.address,
-      vietnameseAddress: values.vietnameseAddress,
-      location: locationFromField(values.location),
     };
     try {
       if (editing) await service.update(editing, input);
@@ -92,10 +124,6 @@ export function AccommodationSheet({
       setSaveError(true);
     }
   });
-
-  // `useWatch` s'abonne au seul champ prix pour l'aperçu du montant en direct.
-  const price = useWatch({ control, name: 'price' });
-  const locationText = useWatch({ control, name: 'location' });
 
   return (
     <>
@@ -120,13 +148,34 @@ export function AccommodationSheet({
           onSubmit={(event) => void onSubmit(event)}
           className="flex flex-col gap-5"
         >
-          <TextField
+          {/* Ce qui identifie l'hébergement : le nom, et l'adresse qu'on montrera sur place. */}
+          <AccommodationNameField
             label={t.accommodations.nameLabel}
             placeholder={t.accommodations.namePlaceholder}
-            autoComplete="off"
             error={errors.name?.message}
-            {...register('name')}
+            value={name.field.value}
+            onChange={name.field.onChange}
+            onBlur={name.field.onBlur}
+            onPick={applySuggestion}
+            near={stop.place.location}
+            online={online}
           />
+          <TextField
+            label={t.accommodations.addressLabel}
+            labelAside={t.common.optional}
+            placeholder={t.accommodations.addressPlaceholder}
+            hint={t.accommodations.addressHint}
+            lang="vi"
+            autoComplete="off"
+            enterKeyHint="next"
+            error={errors.address?.message}
+            {...register('address')}
+          />
+          <p role="status" className="sr-only">
+            {announcement}
+          </p>
+
+          {/* Ce qu'on décide : le statut, puis le prix. */}
           <SegmentedField
             label={t.booking.label}
             options={BOOKING_STATUS_OPTIONS}
@@ -141,52 +190,7 @@ export function AccommodationSheet({
             textInput={register('price.text')}
             currencyInput={register('price.currency')}
           />
-          <TextField
-            label={t.booking.refLabel}
-            labelAside={t.common.optional}
-            placeholder={t.booking.refPlaceholder}
-            autoComplete="off"
-            error={errors.bookingRef?.message}
-            {...register('bookingRef')}
-          />
-          <TextField
-            label={t.accommodations.urlLabel}
-            labelAside={t.common.optional}
-            placeholder={t.accommodations.urlPlaceholder}
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            error={errors.url?.message}
-            {...register('url')}
-          />
-          <TextField
-            label={t.accommodations.addressLabel}
-            labelAside={t.common.optional}
-            autoComplete="off"
-            error={errors.address?.message}
-            {...register('address')}
-          />
-          <TextField
-            label={t.accommodations.vietnameseAddressLabel}
-            labelAside={t.common.optional}
-            hint={t.accommodations.vietnameseAddressHint}
-            lang="vi"
-            autoComplete="off"
-            error={errors.vietnameseAddress?.message}
-            {...register('vietnameseAddress')}
-          />
-          <LocationField
-            value={locationText}
-            error={errors.location?.message}
-            inputProps={register('location')}
-            onPick={(point) =>
-              setValue('location', formatLocation(point), {
-                shouldDirty: true,
-                shouldValidate: true,
-              })
-            }
-            center={stop.place.location}
-          />
+
           {saveError && (
             <p role="alert" className="text-laque-deep m-0 text-[15px] font-medium">
               {t.validation.saveFailed}

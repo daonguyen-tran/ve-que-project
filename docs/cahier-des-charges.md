@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | Về Quê (`ve-que`) — application de préparation et d'accompagnement de voyage au Vietnam |
-| **Version du document** | 1.3 (noms d'étapes en vietnamien, ADR 0011) |
+| **Version du document** | 1.5 (hébergement épuré, ADR 0013) |
 | **Date** | 25/11/2026 |
 | **Statut** | Phase 0 livrée ; M17 ajouté le 23/11/2026 |
 | **Porteur** | Utilisateur principal (étudiant en développement logiciel) |
@@ -128,7 +128,7 @@ Format : **ID** — description — *priorité*. Les critères d'acceptation (CA
 - **F-2.1** Créer des **étapes** : nom, type (ville / village / île), dates d'arrivée et de départ, notes. Le nom est écrit **en vietnamien, avec ses accents** (« Hội An ») : c'est celui qu'on montre sur place ; une suggestion choisie le remplit ainsi (ADR 0011). — *M*
   - CA : deux étapes ne peuvent pas se chevaucher, sauf le jour de transition (départ = arrivée).
   - CA : un avertissement signale les jours du voyage non couverts par une étape.
-- **F-2.2** Ajouter un ou plusieurs **hébergements** à une étape : nom, adresse (latin + vietnamien), coordonnées GPS, prix, statut (envisagé / réservé), référence de réservation, lien. — *M*
+- **F-2.2** Ajouter un ou plusieurs **hébergements** à une étape : nom, adresse (une seule, en vietnamien, telle qu'écrite sur place), statut (envisagé / réservé / annulé), prix. Pendant la saisie du nom, l'appli propose les hébergements trouvés en ligne près de l'étape ; en choisir un remplit le **nom et l'adresse** seulement (ADR 0012). Position, référence de réservation et lien ne sont plus saisis pour l'instant ; ils restent dans le modèle (ADR 0013). Sur la fiche d'étape, le réservé est en tête et les annulés en dernier. — *M*
 - **F-2.3** Créer des **trajets** entre étapes : mode, date, heures de départ/arrivée, prix, statut, référence, notes. — *M*
 - **F-2.4** Les **jours** sont générés automatiquement à partir des dates du voyage et rattachés à l'étape correspondante. — *M*
 - **F-2.5** Chaque jour a un **programme chronologique**, sans créneaux matin / après-midi / soir : un élément planifié peut avoir une **heure précise optionnelle** ; les éléments avec une heure sont triés par heure, ceux sans heure viennent après, dans l'ordre d'ajout (ADR 0010). — *M*

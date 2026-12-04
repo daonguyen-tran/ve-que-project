@@ -35,14 +35,14 @@ export function DayPage() {
   const [sheet, setSheet] = useState<PlannedItemSheetTarget | null>(null);
 
   if (isLoading || (activeTrip && (!calendar || !items || !transfers))) {
-    return <PageHeader title="" backTo={BACK} />;
+    return <PageHeader title="" backFallback={BACK} />;
   }
 
   const index = calendar?.days.findIndex((day) => day.date === date) ?? -1;
   if (!activeTrip || !calendar || !items || !transfers || index === -1) {
     return (
       <>
-        <PageHeader title={t.plan.boardTitle} backTo={BACK} />
+        <PageHeader title={t.plan.boardTitle} backFallback={BACK} />
         <div className="mx-auto max-w-3xl px-4 py-4">
           <EmptyState
             icon={<CalendarX2 className="size-5" strokeWidth={1.9} aria-hidden="true" />}
@@ -69,7 +69,7 @@ export function DayPage() {
     <>
       <PageHeader
         wide={span > 1}
-        backTo={BACK}
+        backFallback={BACK}
         title={span > 1 ? t.plan.boardTitle : formatLongDate(current.date)}
         subtitle={
           span > 1 ? (
@@ -129,6 +129,9 @@ function DayStep({
   return (
     <Link
       to={`/planning/jours/${to}`}
+      // Passer d'un jour à l'autre remplace l'écran : le retour ramène à ce qui avait ouvert
+      // la journée (fiche d'étape, idées…), pas aux jours parcourus un par un (ADR 0014).
+      replace
       aria-label={label}
       className={cn(className, 'hover:border-muted')}
     >
