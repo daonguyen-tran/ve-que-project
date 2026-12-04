@@ -540,6 +540,8 @@ export const fr = {
     dayShort: (n: number) => `J${n}`,
     dayOf: (n: number, total: number) => `Jour ${n} sur ${total}`,
     today: 'Aujourd’hui',
+    openDay: 'Journée',
+    openDayOf: (day: string) => `Voir la journée du ${day}`,
     noStop: 'Hors étape',
     arrivingFrom: (from: string) => `depuis ${from}`,
     boardTitle: 'Programme',

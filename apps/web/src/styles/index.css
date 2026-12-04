@@ -203,6 +203,61 @@
   }
 }
 
+/*
+ * Panneau repliable (jours du programme d'une étape, hook `useCollapse`).
+ *
+ * La hauteur s'anime avec `grid-template-rows` de 0fr à 1fr : contrairement à `height`, qui ne
+ * sait pas aller jusqu'à `auto`, une piste de grille s'interpole vers la hauteur réelle du
+ * contenu. L'enfant unique doit pouvoir descendre à 0 (`min-height: 0`) et cacher ce qui
+ * dépasse.
+ *
+ * Ouverture un peu plus longue que la fermeture (300 ms contre 220 ms, voir
+ * `COLLAPSE_CLOSE_MS`) : on regarde ce qui arrive, on ne regarde pas ce qui part. Le contenu
+ * apparaît en fondu avec la hauteur, et glisse de quelques pixels.
+ */
+@layer components {
+  .collapse-panel {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition:
+      grid-template-rows 300ms var(--ease-out-expo),
+      opacity 240ms ease-out;
+  }
+  .collapse-panel > * {
+    min-height: 0;
+    overflow: hidden;
+    translate: 0 0;
+    transition: translate 300ms var(--ease-out-expo);
+  }
+  .collapse-panel[data-state='closed'] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 220ms var(--ease-out-expo),
+      opacity 160ms ease-out;
+  }
+  .collapse-panel[data-state='closed'] > * {
+    translate: 0 -6px;
+    transition: translate 220ms var(--ease-out-expo);
+  }
+  @starting-style {
+    .collapse-panel[data-state='open'] {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    .collapse-panel[data-state='open'] > * {
+      translate: 0 -6px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .collapse-panel,
+    .collapse-panel > * {
+      transition: none;
+    }
+  }
+}
+
 /* Masque la barre de défilement (roues du sélecteur d'heure) sans empêcher le défilement. */
 @utility no-scrollbar {
   scrollbar-width: none;

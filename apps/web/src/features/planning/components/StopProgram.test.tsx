@@ -16,7 +16,10 @@ afterEach(async () => {
   await db?.delete();
 });
 
-async function setup(kind: 'city' | 'village' = 'city') {
+/** Le 4 décembre 2026 : bien avant le voyage, aucun jour n'est « aujourd'hui ». */
+const BEFORE_TRIP = new Date('2026-12-04T10:00:00Z');
+
+async function setup(kind: 'city' | 'village' = 'city', now: Date = BEFORE_TRIP) {
   db = new VeQueDatabase(`test-${crypto.randomUUID()}`);
   const repositories = createRepositories(db);
   const trip = await new TripService(repositories).createTrip({
@@ -35,7 +38,7 @@ async function setup(kind: 'city' | 'village' = 'city') {
   render(
     <RepositoriesProvider repositories={repositories}>
       <MemoryRouter>
-        <StopProgram trip={trip} stop={stop} />
+        <StopProgram trip={trip} stop={stop} now={now} />
       </MemoryRouter>
     </RepositoriesProvider>,
   );
@@ -43,49 +46,87 @@ async function setup(kind: 'city' | 'village' = 'city') {
 }
 
 const day = (name: string) => screen.getByRole('article', { name });
+/** Ligne d'un jour, qui le déplie ou le replie. */
+const header = (name: string) => within(day(name)).getAllByRole('button')[0]!;
+const expand = (name: string) => fireEvent.click(header(name));
+
+const COOKING = {
+  date: d('2027-07-12'),
+  kind: 'activity' as const,
+  title: 'Cours de cuisine',
+  time: null,
+  address: '',
+  vietnameseAddress: '',
+  durationMinutes: null,
+  estimatedCost: null,
+  status: 'planned' as const,
+  notes: '',
+};
 
 describe('StopProgram', () => {
-  it('montre chaque jour de l’étape, de l’arrivée au départ', async () => {
+  it('montre chaque jour replié, avec ce qui y est prévu en un mot', async () => {
     const { repositories, trip } = await setup();
-    await new PlannedItemService(repositories).create(trip, {
-      date: d('2027-07-12'),
-      kind: 'activity',
-      title: 'Cours de cuisine',
-      time: null,
-      address: '',
-      vietnameseAddress: '',
-      durationMinutes: null,
-      estimatedCost: null,
-      status: 'planned',
-      notes: '',
-    });
+    await new PlannedItemService(repositories).create(trip, COOKING);
 
-    expect(await screen.findByText('Cours de cuisine')).toBeTruthy();
+    expect(await screen.findByText('1 prévu')).toBeTruthy();
     expect(screen.getAllByRole('article')).toHaveLength(4);
     expect(within(day('Dimanche 11 juillet')).getByText('Arrivée')).toBeTruthy();
     expect(within(day('Mercredi 14 juillet')).getByText('Départ')).toBeTruthy();
-    expect(within(day('Mardi 13 juillet')).getByText('Rien de prévu ce jour-là.')).toBeTruthy();
-    // Le titre d'un jour mène à son programme dans « Jour par jour ».
-    expect(within(day('Lundi 12 juillet')).getByRole('link').getAttribute('href')).toBe(
-      '/planning/jours/2027-07-12',
+    expect(within(day('Mardi 13 juillet')).getByText('À prévoir')).toBeTruthy();
+    // Replié : les activités ne sont pas affichées, ni l'ajout.
+    expect(screen.queryByText('Cours de cuisine')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Ajouter une activité/ })).toBeNull();
+    expect(header('Lundi 12 juillet').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('se déplie d’un geste pour montrer les activités, puis se replie', async () => {
+    const { repositories, trip } = await setup();
+    await new PlannedItemService(repositories).create(trip, COOKING);
+    await screen.findByText('1 prévu');
+
+    expand('Lundi 12 juillet');
+    expect(header('Lundi 12 juillet').getAttribute('aria-expanded')).toBe('true');
+    expect(within(day('Lundi 12 juillet')).getByText('Cours de cuisine')).toBeTruthy();
+    // Le lien vers la journée est dans le pied du jour déplié.
+    expect(
+      within(day('Lundi 12 juillet'))
+        .getByRole('link', { name: 'Voir la journée du lundi 12 juillet' })
+        .getAttribute('href'),
+    ).toBe('/planning/jours/2027-07-12');
+    // Les autres jours restent repliés.
+    expect(header('Mardi 13 juillet').getAttribute('aria-expanded')).toBe('false');
+
+    expand('Lundi 12 juillet');
+    expect(header('Lundi 12 juillet').getAttribute('aria-expanded')).toBe('false');
+    // Pendant qu'il se replie, le contenu est encore affiché mais déjà inerte…
+    const panel = document.getElementById(
+      header('Lundi 12 juillet').getAttribute('aria-controls')!,
     );
+    expect(panel?.getAttribute('data-state')).toBe('closed');
+    expect(panel?.hasAttribute('inert')).toBe(true);
+    // … puis il disparaît à la fin de l'animation.
+    await waitFor(() => expect(screen.queryByText('Cours de cuisine')).toBeNull());
+  });
+
+  it('déplie d’office le jour qui est aujourd’hui', async () => {
+    await setup('city', new Date('2027-07-13T03:00:00Z'));
+    await screen.findAllByRole('article');
+    expect(header('Mardi 13 juillet').getAttribute('aria-expanded')).toBe('true');
+    expect(day('Mardi 13 juillet').getAttribute('aria-current')).toBe('date');
+    expect(within(day('Mardi 13 juillet')).getByText('Rien de prévu ce jour-là.')).toBeTruthy();
+    expect(header('Lundi 12 juillet').getAttribute('aria-expanded')).toBe('false');
+
+    // On peut quand même le replier.
+    expand('Mardi 13 juillet');
+    expect(header('Mardi 13 juillet').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('ajoute une activité sur le jour choisi', async () => {
     const { repositories, trip } = await setup();
-    await new PlannedItemService(repositories).create(trip, {
-      date: d('2027-07-12'),
-      kind: 'activity',
-      title: 'Cours de cuisine',
-      time: null,
-      address: '',
-      vietnameseAddress: '',
-      durationMinutes: null,
-      estimatedCost: null,
-      status: 'planned',
-      notes: '',
-    });
+    await new PlannedItemService(repositories).create(trip, COOKING);
+    await screen.findByText('1 prévu');
 
+    expand('Lundi 12 juillet');
     fireEvent.click(
       await screen.findByRole('button', { name: 'Ajouter une activité le lundi 12 juillet' }),
     );
@@ -107,6 +148,8 @@ describe('StopProgram', () => {
 
   it('propose « En famille » au village', async () => {
     const { repositories, trip } = await setup('village');
+    await screen.findAllByRole('article');
+    expand('Mardi 13 juillet');
     fireEvent.click(
       await screen.findByRole('button', { name: 'Ajouter une activité le mardi 13 juillet' }),
     );
