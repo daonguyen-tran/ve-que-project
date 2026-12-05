@@ -9,7 +9,6 @@ import {
   stopNights,
   stopTransitions,
   type Accommodation,
-  type Stop,
 } from '@ve-que/domain';
 import { useRepositories } from '@/app/providers/repositories-context';
 import { StopProgram } from '@/features/planning/components/StopProgram';
@@ -29,8 +28,8 @@ import {
 } from '../components/AccommodationSheet';
 import { BookingBadge } from '../components/BookingBadge';
 import { StopSheet, type StopSheetTarget } from '../components/StopSheet';
+import { StopTransferRow } from '../components/StopTransferRow';
 import { TransferSheet, type TransferSheetTarget } from '../components/TransferSheet';
-import { TransferSlot } from '../components/TransferSlot';
 import { useAccommodations, useTransfers } from '../hooks/use-itinerary';
 import { useStops } from '../hooks/use-stops';
 import { STOP_KIND_STYLE } from '../stop-style';
@@ -140,22 +139,33 @@ export function StopDetailPage() {
             </Card>
           </Section>
 
-          <Section id="stop-transfers" icon={Route} title={t.transfers.title}>
-            <Card>
-              <TransferRow
-                title={t.transfers.arrivalTitle}
-                transition={arrival}
-                emptyText={t.transfers.noneFirst}
-                onOpen={setTransferTarget}
-              />
-              <TransferRow
-                title={t.transfers.departureTitle}
-                transition={departure}
-                emptyText={t.transfers.noneLast}
-                onOpen={setTransferTarget}
-              />
-            </Card>
-          </Section>
+          {/*
+           * Le trajet qui mène à l'étape, puis celui qui en repart. La première étape n'a pas
+           * de trajet d'arrivée, la dernière pas de départ : la ligne n'apparaît pas (rien à
+           * faire ici). Une étape seule n'a pas de carte « Trajets » du tout.
+           */}
+          {(arrival || departure) && (
+            <Section id="stop-transfers" icon={Route} title={t.transfers.title}>
+              <Card>
+                {[
+                  { transition: arrival, direction: 'arrival' as const },
+                  { transition: departure, direction: 'departure' as const },
+                ].map(
+                  ({ transition, direction }) =>
+                    transition && (
+                      <StopTransferRow
+                        key={direction}
+                        from={transition.from}
+                        to={transition.to}
+                        transfer={transition.transfer}
+                        direction={direction}
+                        onOpen={() => setTransferTarget(transition)}
+                      />
+                    ),
+                )}
+              </Card>
+            </Section>
+          )}
         </div>
 
         <StopProgram
@@ -243,41 +253,5 @@ function AccommodationRow({
       </span>
       <ChevronRight className="text-muted mt-0.5 size-5 shrink-0" aria-hidden="true" />
     </button>
-  );
-}
-
-/** Trajet d'arrivée ou de départ : son libellé, puis le trajet ou l'action pour l'ajouter. */
-function TransferRow({
-  title,
-  transition,
-  emptyText,
-  onOpen,
-}: {
-  title: string;
-  transition:
-    { from: Stop; to: Stop; transfer: Parameters<typeof TransferSlot>[0]['transfer'] } | undefined;
-  emptyText: string;
-  onOpen: (target: TransferSheetTarget) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5 px-1 py-2">
-      <span className="text-muted px-3 pt-1 text-[13px]">
-        {transition
-          ? `${title} · ${t.transfers.route(transition.from.name, transition.to.name)}`
-          : title}
-      </span>
-      {transition ? (
-        <TransferSlot
-          from={transition.from}
-          to={transition.to}
-          transfer={transition.transfer}
-          onOpen={() =>
-            onOpen({ from: transition.from, to: transition.to, transfer: transition.transfer })
-          }
-        />
-      ) : (
-        <p className="text-muted m-0 px-3 pb-1 text-sm">{emptyText}</p>
-      )}
-    </div>
   );
 }

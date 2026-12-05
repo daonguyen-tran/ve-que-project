@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Projet** | Về Quê (`ve-que`) — application de préparation et d'accompagnement de voyage au Vietnam |
-| **Version du document** | 1.5 (hébergement épuré, ADR 0013) |
+| **Version du document** | 1.6 (trajets épurés, champs lisibles, ADR 0016) |
 | **Date** | 25/11/2026 |
 | **Statut** | Phase 0 livrée ; M17 ajouté le 23/11/2026 |
 | **Porteur** | Utilisateur principal (étudiant en développement logiciel) |
@@ -129,7 +129,7 @@ Format : **ID** — description — *priorité*. Les critères d'acceptation (CA
   - CA : deux étapes ne peuvent pas se chevaucher, sauf le jour de transition (départ = arrivée).
   - CA : un avertissement signale les jours du voyage non couverts par une étape.
 - **F-2.2** Ajouter un ou plusieurs **hébergements** à une étape : nom, adresse (une seule, en vietnamien, telle qu'écrite sur place), statut (envisagé / réservé / annulé), prix. Pendant la saisie du nom, l'appli propose les hébergements trouvés en ligne près de l'étape ; en choisir un remplit le **nom et l'adresse** seulement (ADR 0012). Position, référence de réservation et lien ne sont plus saisis pour l'instant ; ils restent dans le modèle (ADR 0013). Sur la fiche d'étape, le réservé est en tête et les annulés en dernier. — *M*
-- **F-2.3** Créer des **trajets** entre étapes : mode, date, heures de départ/arrivée, prix, statut, référence, notes. — *M*
+- **F-2.3** Créer des **trajets** entre étapes : mode, date, heures de départ/arrivée, prix, statut, notes. La référence de réservation n'est plus saisie pour l'instant ; elle reste dans le modèle (ADR 0016). — *M*
 - **F-2.4** Les **jours** sont générés automatiquement à partir des dates du voyage et rattachés à l'étape correspondante. — *M*
 - **F-2.5** Chaque jour a un **programme chronologique**, sans créneaux matin / après-midi / soir : un élément planifié peut avoir une **heure précise optionnelle** ; les éléments avec une heure sont triés par heure, ceux sans heure viennent après, dans l'ordre d'ajout (ADR 0010). — *M*
 - **F-2.6** Planifier un élément dans une journée : depuis une idée, ou en saisie libre (titre, lieu, durée, coût estimé). — *M*

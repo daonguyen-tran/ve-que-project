@@ -176,8 +176,10 @@ describe('trajets', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByLabelText('Bus de nuit'));
     // Départ proposé le jour où l'on quitte Hoi An (le 4) ; on choisit l'arrivée au calendrier.
-    expect(within(dialog).getByLabelText('Départ le').textContent).toContain('dim. 4 juil. 2027');
-    fireEvent.click(within(dialog).getByLabelText('Arrivée le'));
+    expect(within(dialog).getByLabelText('Date de départ').textContent).toContain(
+      'dim. 4 juil. 2027',
+    );
+    fireEvent.click(within(dialog).getByLabelText('Date d’arrivée'));
     const before = within(dialog).getByRole('button', { name: /^samedi 3 juillet 2027/ });
     expect(before.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(within(dialog).getByRole('button', { name: 'lundi 5 juillet 2027' }));

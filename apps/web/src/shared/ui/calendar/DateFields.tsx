@@ -4,7 +4,12 @@ import { isLocalDate, type LocalDate } from '@ve-que/domain';
 import { t } from '@/shared/i18n';
 import { cn } from '@/shared/lib/cn';
 import { formatMediumDate } from '@/shared/lib/format-date';
-import { controlClass, describedBy, type FieldChrome } from '@/shared/ui/form/field-chrome';
+import {
+  controlClass,
+  describedBy,
+  LABEL_CLASS,
+  type FieldChrome,
+} from '@/shared/ui/form/field-chrome';
 import { FieldFrame } from '@/shared/ui/form/fields';
 import { PICKER_PANEL_CLASS } from '@/shared/ui/picker/picker-cell';
 import { usePickerPanel } from '@/shared/ui/picker/use-picker-panel';
@@ -45,6 +50,7 @@ export function DateField({
   error,
   externalErrorId,
   labelAside,
+  hideLabel,
   value,
   onChange,
   isPickable = () => true,
@@ -81,6 +87,8 @@ export function DateField({
         error={error}
         externalErrorId={externalErrorId}
         labelAside={labelAside}
+
+        hideLabel={hideLabel}
       >
         <button
           ref={triggerRef}
@@ -187,7 +195,7 @@ export function DateRangeField({
       className="flex flex-col gap-2"
     >
       <div className="flex items-baseline justify-between gap-3">
-        <span id={labelId} className="text-ink-soft text-sm font-medium">
+        <span id={labelId} className={LABEL_CLASS}>
           {label}
         </span>
         {start && end && summary && (
@@ -249,7 +257,7 @@ function RangeEnd({
     <div
       className={cn(
         'bg-surface flex min-h-14 flex-col justify-center rounded-xl border px-3.5 py-2',
-        active ? 'border-laque outline-laque outline-1' : 'border-line',
+        active ? 'border-laque outline-laque outline-1' : 'border-field',
       )}
     >
       <span className="text-muted text-xs font-medium">{label}</span>

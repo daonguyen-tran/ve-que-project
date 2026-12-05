@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trash2 } from 'lucide-react';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useController, useForm, useWatch } from 'react-hook-form';
 import { isLocalDate, toLocalDate, type Stop, type Transfer, type Trip } from '@ve-que/domain';
 import { t } from '@/shared/i18n';
@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 import { AmountField } from '@/shared/ui/form/AmountField';
 import { DateField } from '@/shared/ui/calendar';
+import { LABEL_CLASS } from '@/shared/ui/form/field-chrome';
 import { FieldGroupError, TextField } from '@/shared/ui/form/fields';
 import { SegmentedField } from '@/shared/ui/form/SegmentedField';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -36,12 +37,20 @@ function initialValues(target: TransferSheetTarget | null): TransferFormValues {
     arriveTime: transfer?.arriveTime ?? '',
     price: moneyToField(transfer?.price ?? null, 'VND'),
     status: transfer?.status ?? 'considered',
-    bookingRef: transfer?.bookingRef ?? '',
     notes: transfer?.notes ?? '',
   };
 }
 
-/** Ajout et modification du trajet entre deux étapes (F-2.3). */
+/**
+ * Ajout et modification du trajet entre deux étapes (F-2.3).
+ *
+ * Trois blocs, séparés par l'espace plutôt que par des filets (ADR 0016) :
+ * 1. le trajet : moyen de transport, puis **Départ** et **Arrivée**, chacun sous un seul
+ *    intitulé, avec sa date et son heure côte à côte (leurs libellés complets, « Date de
+ *    départ »…, restent lus par les lecteurs d'écran) ;
+ * 2. la décision : statut, puis prix ;
+ * 3. les notes.
+ */
 export function TransferSheet({
   trip,
   target,
@@ -102,7 +111,7 @@ export function TransferSheet({
       arriveTime: values.arriveTime || null,
       price: moneyFromField(values.price),
       status: values.status,
-      bookingRef: values.bookingRef,
+      // Pas de référence : le service garde celle déjà enregistrée (ADR 0016).
       notes: values.notes,
     };
     try {
@@ -140,9 +149,9 @@ export function TransferSheet({
           id={formId}
           noValidate
           onSubmit={(event) => void onSubmit(event)}
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-6"
         >
-          <p className="m-0 text-base font-semibold">{routeLabel}</p>
+          <p className="m-0 text-lg leading-snug font-semibold">{routeLabel}</p>
           <SegmentedField
             label={t.transfers.modeLabel}
             options={TRANSFER_MODE_OPTIONS}
@@ -150,10 +159,11 @@ export function TransferSheet({
             {...register('mode')}
           />
 
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-3">
+          <div className="flex flex-col gap-4">
+            <DateTimeGroup legend={t.transfers.departGroup}>
               <DateField
                 label={t.transfers.departDateLabel}
+                hideLabel
                 min={trip.startDate}
                 max={trip.endDate}
                 error={errors.departDate?.message}
@@ -164,15 +174,17 @@ export function TransferSheet({
               />
               <TimeField
                 label={t.transfers.departTimeLabel}
+                hideLabel
                 clearable
                 value={departTime.field.value}
                 onChange={departTime.field.onChange}
                 panelClassName="col-span-full row-start-2"
               />
-            </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-3">
+            </DateTimeGroup>
+            <DateTimeGroup legend={t.transfers.arriveGroup}>
               <DateField
                 label={t.transfers.arriveDateLabel}
+                hideLabel
                 min={trip.startDate}
                 max={trip.endDate}
                 // On n'arrive pas avant d'être parti : les jours d'avant sont grisés.
@@ -188,12 +200,13 @@ export function TransferSheet({
               />
               <TimeField
                 label={t.transfers.arriveTimeLabel}
+                hideLabel
                 clearable
                 value={arriveTime.field.value}
                 onChange={arriveTime.field.onChange}
                 panelClassName="col-span-full row-start-2"
               />
-            </div>
+            </DateTimeGroup>
             {dateError ? (
               <FieldGroupError
                 id={datesErrorId}
@@ -217,14 +230,6 @@ export function TransferSheet({
             currency={price.currency}
             textInput={register('price.text')}
             currencyInput={register('price.currency')}
-          />
-          <TextField
-            label={t.booking.refLabel}
-            labelAside={t.common.optional}
-            placeholder={t.booking.refPlaceholder}
-            autoComplete="off"
-            error={errors.bookingRef?.message}
-            {...register('bookingRef')}
           />
           <TextField
             label={t.transfers.notesLabel}
@@ -266,5 +271,18 @@ export function TransferSheet({
         />
       )}
     </>
+  );
+}
+
+/**
+ * Une date et une heure côte à côte sous un seul intitulé (« Départ »). La date prend la place
+ * restante, l'heure une largeur fixe ; les sélecteurs s'ouvrent sous les deux (`row-start-2`).
+ */
+function DateTimeGroup({ legend, children }: { legend: string; children: ReactNode }) {
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
+      <legend className={`${LABEL_CLASS} mb-2 p-0`}>{legend}</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-3">{children}</div>
+    </fieldset>
   );
 }

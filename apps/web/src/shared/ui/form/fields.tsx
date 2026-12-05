@@ -1,7 +1,13 @@
 import { CircleAlert } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
-import { controlClass, describedBy, type FieldChrome } from './field-chrome';
+import {
+  controlClass,
+  describedBy,
+  LABEL_ASIDE_CLASS,
+  LABEL_CLASS,
+  type FieldChrome,
+} from './field-chrome';
 
 /*
  * Champs de formulaire du design system.
@@ -22,15 +28,16 @@ export function FieldFrame({
   error,
   externalErrorId,
   labelAside,
+  hideLabel = false,
   children,
 }: FieldChrome & { id: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-ink-soft text-sm font-medium">
+    <div className="flex flex-col gap-2">
+      <div className={cn('flex items-baseline justify-between gap-3', hideLabel && 'sr-only')}>
+        <label htmlFor={id} className={LABEL_CLASS}>
           {label}
         </label>
-        {labelAside && <span className="text-muted text-[13px]">{labelAside}</span>}
+        {labelAside && <span className={LABEL_ASIDE_CLASS}>{labelAside}</span>}
       </div>
       {children}
       {externalErrorId ? null : error ? (

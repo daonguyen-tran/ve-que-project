@@ -44,7 +44,6 @@ export function makeTransferFormSchema(
       arriveTime: optionalTime,
       price: optionalMoneyFieldSchema,
       status: bookingStatusSchema,
-      bookingRef: z.string().trim().max(80, t.validation.maxLength(80)),
       notes: z.string().trim().max(500, t.validation.maxLength(500)),
     })
     .superRefine((values, ctx) => {

@@ -25,6 +25,7 @@ import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 import { AmountField } from '@/shared/ui/form/AmountField';
 import { SelectField, TextField } from '@/shared/ui/form/fields';
 import { SegmentedField } from '@/shared/ui/form/SegmentedField';
+import { LABEL_CLASS } from '@/shared/ui/form/field-chrome';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TimeField } from '@/shared/ui/time';
 import { usePlannedItems, usePlannedItemService, type TripCalendar } from '../hooks/use-day-plan';
@@ -190,7 +191,7 @@ export function PlannedItemSheet({
           {suggestions.length > 0 && dayCity && (
             <div role="group" aria-label={t.plan.fromIdeas} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-ink-soft text-sm font-medium">{t.plan.fromIdeas}</span>
+                <span className={LABEL_CLASS}>{t.plan.fromIdeas}</span>
                 <span className="text-muted text-[13px]">{t.plan.fromIdeasHint(dayCity)}</span>
               </div>
               <div className="flex flex-wrap gap-2">

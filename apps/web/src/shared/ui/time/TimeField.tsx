@@ -34,6 +34,7 @@ export function TimeField({
   error,
   externalErrorId,
   labelAside,
+  hideLabel,
   value,
   onChange,
   clearable = false,
@@ -67,6 +68,7 @@ export function TimeField({
         error={error}
         externalErrorId={externalErrorId}
         labelAside={labelAside}
+        hideLabel={hideLabel}
       >
         <button
           ref={triggerRef}

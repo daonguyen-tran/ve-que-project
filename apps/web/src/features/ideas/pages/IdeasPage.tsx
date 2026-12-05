@@ -273,7 +273,7 @@ function CompactSelect({
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="border-line bg-surface text-ink hover:border-muted focus-visible:outline-laque min-h-11 w-full min-w-0 rounded-xl border px-3 text-sm font-medium focus-visible:outline-2"
+      className="border-field bg-surface text-ink hover:border-ink-soft focus-visible:outline-laque min-h-11 w-full min-w-0 rounded-xl border px-3 text-sm font-medium focus-visible:outline-2"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

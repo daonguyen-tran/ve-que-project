@@ -23,7 +23,11 @@ export interface TransferInput {
   arriveTime: string | null;
   price: Money | null;
   status: BookingStatus;
-  bookingRef: string;
+  /**
+   * Référence de réservation : plus saisie depuis l'ADR 0016, mais gardée dans le modèle.
+   * `undefined` : on garde celle déjà enregistrée (vide pour un nouveau trajet).
+   */
+  bookingRef?: string;
   notes: string;
 }
 
@@ -44,7 +48,7 @@ export class TransferService {
   async create(trip: Trip, input: TransferInput): Promise<Transfer> {
     this.assertValid(trip, input);
     const transfer = transferSchema.parse(
-      createEntity<Transfer>({ tripId: trip.id, ...this.fields(input) }, this.clock()),
+      createEntity<Transfer>({ tripId: trip.id, ...this.fields(input, '') }, this.clock()),
     );
     await this.repositories.transfers.save(transfer);
     return transfer;
@@ -52,7 +56,9 @@ export class TransferService {
 
   async update(trip: Trip, transfer: Transfer, input: TransferInput): Promise<Transfer> {
     this.assertValid(trip, input);
-    const updated = transferSchema.parse(updateEntity(transfer, this.fields(input), this.clock()));
+    const updated = transferSchema.parse(
+      updateEntity(transfer, this.fields(input, transfer.bookingRef), this.clock()),
+    );
     await this.repositories.transfers.save(updated);
     return updated;
   }
@@ -66,7 +72,12 @@ export class TransferService {
     if (issues.length > 0) throw new TransferError(issues);
   }
 
-  private fields(input: TransferInput) {
-    return { ...input, bookingRef: input.bookingRef.trim(), notes: input.notes.trim() };
+  /** `currentRef` : la référence gardée quand le formulaire n'en envoie pas. */
+  private fields(input: TransferInput, currentRef: string) {
+    return {
+      ...input,
+      bookingRef: input.bookingRef?.trim() ?? currentRef,
+      notes: input.notes.trim(),
+    };
   }
 }

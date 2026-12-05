@@ -7,6 +7,7 @@ import type { GeoPoint } from '@ve-que/domain';
 import { VIETNAM_BOUNDS } from '../map-model';
 import { pickIcon } from './markers';
 import { OSM_ATTRIBUTION, OSM_TILES } from './PlacesMap';
+import { flyToPoint } from './fly';
 
 /**
  * Carte du sélecteur de position (F-4.3), chargée à la demande. Toucher la carte place le
@@ -73,7 +74,8 @@ function PickOnTap({ onChange }: { onChange: (point: GeoPoint) => void }) {
 function FollowTarget({ target }: { target: GeoPoint | null }) {
   const map = useMap();
   useEffect(() => {
-    if (target) map.setView([target.lat, target.lng], 17);
+    // Vole jusqu'à l'adresse trouvée plutôt que d'y sauter (ADR 0017).
+    if (target) flyToPoint(map, target, 17);
   }, [map, target]);
   return null;
 }

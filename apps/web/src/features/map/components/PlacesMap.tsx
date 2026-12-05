@@ -6,8 +6,16 @@ import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-
 import { googleMapsUrl, type GeoPoint } from '@ve-que/domain';
 import type { GeocodingResult } from '@/infrastructure/geocoding/geocoder';
 import { t } from '@/shared/i18n';
-import { boundsOf, locatedPlaces, VIETNAM_BOUNDS, type MapModel } from '../map-model';
+import { focusZoom } from '../flight';
+import {
+  boundsOf,
+  locatedPlaces,
+  VIETNAM_BOUNDS,
+  type MapModel,
+  type PlaceTone,
+} from '../map-model';
 import { searchZoom } from '../search-zoom';
+import { flyToArea, flyToPoint } from './fly';
 import { markerIcon, pickIcon } from './markers';
 import { PlaceLinks } from './PlaceLinks';
 
@@ -35,6 +43,10 @@ export default function PlacesMap({
   searchPin: GeocodingResult | null;
 }) {
   const located = useMemo(() => locatedPlaces(model), [model]);
+  const tones = useMemo(
+    () => new Map(located.map((place) => [place.id, place.tone] as const)),
+    [located],
+  );
   const markers = useRef(new Map<string, L.Marker>());
 
   return (
@@ -73,7 +85,11 @@ export default function PlacesMap({
             popupclose: () => onFocus(null),
           }}
         >
-          <Popup>
+          {/*
+           * `autoPan` coupé : la carte vole déjà jusqu'au repère (`FlyToFocused`). Sinon la
+           * bulle, en s'ouvrant, décalerait la carte d'un coup et interromprait le vol.
+           */}
+          <Popup autoPan={false}>
             <div className="flex min-w-44 flex-col gap-1">
               <strong className="text-ink text-[15px] leading-snug">{place.title}</strong>
               <span className="text-muted text-[13px]">{place.subtitle}</span>
@@ -89,6 +105,7 @@ export default function PlacesMap({
       <FlyToFocused
         focusedId={focusedId}
         markers={markers}
+        tones={tones}
         placesKey={located.map((place) => place.id).join(',')}
       />
     </MapContainer>
@@ -100,15 +117,21 @@ function toBounds([southWest, northEast]: [GeoPoint, GeoPoint]): L.LatLngBoundsE
 }
 
 /**
- * Recadre quand la zone change (tout le voyage ↔ une ville). La clé ne dépend que des
- * positions : ouvrir une bulle ou rafraîchir les données ne fait pas sauter la vue.
+ * Recadre quand la zone change (tout le voyage ↔ une ville), en volant jusqu'à la nouvelle
+ * zone. La clé ne dépend que des positions : ouvrir une bulle ou rafraîchir les données ne
+ * fait pas bouger la vue.
+ *
+ * Au premier affichage, pas de vol : la carte est déjà créée sur ce cadrage.
  */
 function FitToPlaces({ points }: { points: GeoPoint[] }) {
   const map = useMap();
   const key = points.map((point) => `${point.lat},${point.lng}`).join(';');
+  const firstKey = useRef(key);
   useEffect(() => {
     const bounds = boundsOf(points) ?? VIETNAM_BOUNDS;
-    map.fitBounds(toBounds(bounds), { padding: [40, 40], maxZoom: 15 });
+    const options = { padding: [40, 40] as L.PointTuple, maxZoom: 15 };
+    if (key === firstKey.current) map.fitBounds(toBounds(bounds), { ...options, animate: false });
+    else flyToArea(map, bounds, options);
     // La carte a pu être créée dans un conteneur qui n'avait pas encore sa taille finale.
     const timer = setTimeout(() => map.invalidateSize(), 200);
     return () => clearTimeout(timer);
@@ -125,18 +148,14 @@ function SearchPinMarker({ result }: { result: GeocodingResult }) {
   const map = useMap();
   const marker = useRef<L.Marker>(null);
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    map.flyTo([result.point.lat, result.point.lng], searchZoom(result), {
-      animate: !reduced,
-      duration: 0.6,
-    });
-    const timer = setTimeout(() => marker.current?.openPopup(), reduced ? 0 : 650);
-    return () => clearTimeout(timer);
+    flyToPoint(map, result.point, searchZoom(result));
+    // Bulle ouverte tout de suite : sans `autoPan`, elle suit le repère pendant le vol.
+    marker.current?.openPopup();
   }, [map, result]);
   const mapsUrl = googleMapsUrl({ address: '', vietnamese: '', location: result.point });
   return (
     <Marker ref={marker} position={toLatLng(result.point)} icon={pickIcon} title={result.label}>
-      <Popup>
+      <Popup autoPan={false}>
         <div className="flex min-w-44 flex-col gap-1.5">
           <span className="text-ink text-sm leading-snug">{result.label}</span>
           {mapsUrl && (
@@ -169,14 +188,21 @@ function FollowContainerSize() {
   return null;
 }
 
-/** Choisir un lieu dans la liste centre la carte dessus et ouvre sa bulle. */
+/**
+ * Choisir un lieu (dans la liste, dans la recherche, ou en touchant son repère) fait voler la
+ * carte jusqu'à lui et ouvre sa bulle. La bulle s'ouvre au départ et suit le repère pendant le
+ * vol : on voit tout de suite où l'on va.
+ */
 function FlyToFocused({
   focusedId,
   markers,
+  tones,
   placesKey,
 }: {
   focusedId: string | null;
   markers: RefObject<Map<string, L.Marker>>;
+  /** Sorte de chaque lieu : une étape se montre de moins près qu'une adresse (`focusZoom`). */
+  tones: ReadonlyMap<string, PlaceTone>;
   /**
    * Lieux affichés. Un lieu choisi dans la recherche peut être dans une autre zone : son
    * repère n'existe qu'après le changement de zone, d'où ce second déclencheur.
@@ -186,13 +212,12 @@ function FlyToFocused({
   const map = useMap();
   useEffect(() => {
     const marker = focusedId ? markers.current.get(focusedId) : undefined;
-    if (!marker || marker.isPopupOpen()) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 15), {
-      animate: !reduced,
-      duration: 0.6,
-    });
-    marker.openPopup();
-  }, [map, markers, focusedId, placesKey]);
+    if (!marker || !focusedId) return;
+    const { lat, lng } = marker.getLatLng();
+    flyToPoint(map, { lat, lng }, focusZoom(tones.get(focusedId) ?? 'idea', map.getZoom()));
+    if (!marker.isPopupOpen()) marker.openPopup();
+    // `tones` suit les lieux affichés : il ne change qu'avec eux (`placesKey`), sans relancer
+    // de vol quand les données sont rafraîchies.
+  }, [map, markers, focusedId, placesKey, tones]);
   return null;
 }

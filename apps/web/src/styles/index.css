@@ -26,6 +26,7 @@
   --color-surface: #ffffff; /* cartes, listes, barres */
   --color-line: #e7e5e4; /* filets */
   --color-line-soft: #f0eeec; /* séparateurs internes */
+  --color-field: #928b86; /* contour des champs : 3,35:1 sur blanc (WCAG 1.4.11 : ≥ 3:1) */
   --color-ink: #1c1917; /* texte principal */
   --color-ink-soft: #44403c; /* texte appuyé secondaire */
   --color-muted: #57534e; /* libellés, métadonnées (7:1 sur blanc) */

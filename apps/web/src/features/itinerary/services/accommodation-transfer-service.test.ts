@@ -118,6 +118,19 @@ describe('hébergements et trajets', () => {
     });
   });
 
+  it('garde la référence de réservation quand le formulaire ne l’envoie plus', async () => {
+    const service = new TransferService(repositories);
+    const created = await service.create(trip, transfer({ bookingRef: ' VN-1327 ' }));
+    expect(created.bookingRef).toBe('VN-1327');
+
+    // Le formulaire n'envoie plus de référence (`bookingRef` absent).
+    const updated = await service.update(trip, created, {
+      ...transfer({ status: 'booked' }),
+      bookingRef: undefined,
+    });
+    expect(updated).toMatchObject({ status: 'booked', bookingRef: 'VN-1327' });
+  });
+
   it('refuse un trajet qui arrive avant de partir', async () => {
     await expect(
       new TransferService(repositories).create(trip, transfer({ arriveTime: '08:00' })),

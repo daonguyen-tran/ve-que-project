@@ -19,7 +19,7 @@ export function CheckboxField({
             id={id}
             type="checkbox"
             aria-describedby={hint ? `${id}-hint` : undefined}
-            className="peer border-line checked:border-laque checked:bg-laque focus-visible:outline-laque bg-surface size-6 cursor-pointer appearance-none rounded-md border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="peer border-field checked:border-laque checked:bg-laque focus-visible:outline-laque bg-surface size-6 cursor-pointer appearance-none rounded-md border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             {...inputProps}
           />
           <Check

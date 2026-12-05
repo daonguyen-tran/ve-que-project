@@ -172,7 +172,7 @@ function LocationPickerSheet({
             aria-label={t.map.location.search}
             placeholder={t.map.location.search}
             enterKeyHint="search"
-            className="border-line bg-surface focus-visible:outline-laque min-h-12 min-w-0 flex-1 rounded-xl border px-3.5 text-[15px] focus-visible:outline-2"
+            className="border-field bg-surface focus-visible:outline-laque min-h-12 min-w-0 flex-1 rounded-xl border px-3.5 text-[15px] focus-visible:outline-2"
           />
           <Button
             variant="secondary"

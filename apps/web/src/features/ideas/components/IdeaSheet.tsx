@@ -16,6 +16,7 @@ import { AmountField } from '@/shared/ui/form/AmountField';
 import { CheckboxField } from '@/shared/ui/form/CheckboxField';
 import { SelectField, TextField } from '@/shared/ui/form/fields';
 import { SegmentedField } from '@/shared/ui/form/SegmentedField';
+import { LABEL_CLASS } from '@/shared/ui/form/field-chrome';
 import { Sheet } from '@/shared/ui/Sheet';
 import { useIdeaService } from '../hooks/use-ideas';
 import {
@@ -195,9 +196,7 @@ export function IdeaSheet({
           />
 
           <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-            <legend className="text-ink-soft mb-1.5 p-0 text-sm font-medium">
-              {t.ideas.hoursLabel}
-            </legend>
+            <legend className={`${LABEL_CLASS} mb-2 p-0`}>{t.ideas.hoursLabel}</legend>
             <CheckboxField
               label={t.ideas.hoursKnown}
               hint={hasHours ? undefined : t.ideas.hoursHint}

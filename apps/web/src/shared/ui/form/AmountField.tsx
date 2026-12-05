@@ -4,6 +4,13 @@ import { CURRENCIES, formatMoney, parseAmount, type CurrencyCode } from '@ve-que
 import { t } from '@/shared/i18n';
 import { cn } from '@/shared/lib/cn';
 import { withReadableGroups } from '@/shared/lib/readable-number';
+import {
+  controlClass,
+  LABEL_ASIDE_CLASS,
+  LABEL_CLASS,
+  SELECTOR_OPTION_CLASS,
+  SELECTOR_TRACK_CLASS,
+} from './field-chrome';
 
 /**
  * Champ de montant « à la vietnamienne » (F-5.2) : on tape `50k`, `1,2M` ou `350 000`, et
@@ -45,12 +52,12 @@ export function AmountField({
         : undefined;
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-ink-soft text-sm font-medium">
+        <label htmlFor={id} className={LABEL_CLASS}>
           {label}
         </label>
-        {labelAside && <span className="text-muted text-[13px]">{labelAside}</span>}
+        {labelAside && <span className={LABEL_ASIDE_CLASS}>{labelAside}</span>}
       </div>
       <div className="flex gap-2">
         <input
@@ -62,15 +69,10 @@ export function AmountField({
           placeholder={currency === 'VND' ? t.money.placeholderVnd : t.money.placeholderEur}
           aria-invalid={error ? true : undefined}
           aria-describedby={messageId}
-          className={cn(
-            'bg-surface text-ink placeholder:text-muted tabular min-h-12 min-w-0 flex-1 rounded-xl border px-3.5 text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-0',
-            error
-              ? 'border-laque-deep focus-visible:outline-laque-deep'
-              : 'border-line hover:border-muted focus-visible:outline-laque',
-          )}
+          className={controlClass(Boolean(error), 'tabular min-w-0 flex-1')}
           {...textInput}
         />
-        <fieldset className="bg-ground border-line m-0 flex gap-1 rounded-xl border p-1">
+        <fieldset className={cn(SELECTOR_TRACK_CLASS, 'm-0 flex gap-1 border-0')}>
           <legend className="sr-only">{t.money.currency}</legend>
           {(['VND', 'EUR'] as const).map((code) => (
             <div key={code} className="relative">
@@ -84,7 +86,7 @@ export function AmountField({
               <label
                 htmlFor={`${id}-${code}`}
                 aria-label={t.trips.currencies[code]}
-                className="text-muted peer-checked:bg-surface peer-checked:text-laque peer-focus-visible:outline-laque flex h-10 w-11 cursor-pointer items-center justify-center rounded-[10px] text-lg font-semibold select-none peer-checked:shadow-[0_1px_2px_rgb(28_25_23/0.1)] peer-focus-visible:outline-2"
+                className={cn(SELECTOR_OPTION_CLASS, 'h-10 w-11 text-lg')}
               >
                 {CURRENCIES[code].symbol}
               </label>

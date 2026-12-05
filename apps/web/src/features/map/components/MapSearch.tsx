@@ -168,7 +168,7 @@ export function MapSearch({
               else setQuery('');
             }
           }}
-          className="border-line bg-surface placeholder:text-muted focus-visible:outline-laque min-h-11 w-full rounded-xl border pr-11 pl-10 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-1"
+          className="border-field bg-surface placeholder:text-muted focus-visible:outline-laque min-h-11 w-full rounded-xl border pr-11 pl-10 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-1"
         />
         {query && (
           <button
