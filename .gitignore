@@ -63,6 +63,7 @@ $RECYCLE.BIN/
 # les réglages personnels de chaque machine ne le sont pas.
 .claude/settings.local.json
 Claude outputs/
+docs/adr/
 
 # Impeccable : PRODUCT.md, DESIGN.md, .impeccable/design.json, .impeccable/config.json
 # et les briefs .impeccable/surfaces/ sont versionnés ; ses dossiers de travail ne le sont pas.
